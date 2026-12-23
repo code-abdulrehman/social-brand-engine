@@ -2,6 +2,8 @@
 
 Lightweight multi-brand social media automation engine for a single VPS.
 
+**Repository:** https://github.com/code-abdulrehman/social-brand-engine
+
 ## Features
 - 7 configurable brands with YAML (no code changes to add brands)
 - 300+ seed topics across 20+ categories
