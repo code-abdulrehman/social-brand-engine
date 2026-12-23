@@ -3,11 +3,15 @@ import hashlib
 import json
 import os
 import secrets
+import sys
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+# Allow running as: python app/main.py
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import yaml
 from fastapi import (
