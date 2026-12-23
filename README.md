@@ -32,7 +32,47 @@ docker compose up -d --build
 
 Open http://localhost:8000 and log in with admin credentials from `.env`.
 
-## Configuration
+## Manual Installation (Without Docker)
+
+### 1. Install Python dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Configure environment
+
+```bash
+cp .env.example .env
+# Edit .env with your credentials
+```
+
+### 3. Initialize the database
+
+```bash
+python app/database.py
+```
+
+### 4. Run the application
+
+```bash
+python app/main.py
+```
+
+Or using uvicorn directly:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Open http://localhost:8000 and log in with admin credentials from `.env`.
+
+## Docker Deployment (Recommended)
+
+```bash
+docker compose up -d --build
+```
+
 
 | File | Purpose |
 |------|---------|
