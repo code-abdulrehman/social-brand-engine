@@ -5,23 +5,27 @@ Lightweight multi-brand social media automation engine for a single VPS.
 **Repository:** https://github.com/code-abdulrehman/social-brand-engine
 
 ## Features
-- 7 configurable brands with YAML (no code changes to add brands)
-- 300+ seed topics across 20+ categories
-- OpenRouter AI integration with budget controls
-- Pillow-based branded media rendering (8 templates)
-- Persistent SQLite job queue with restart recovery
-- Discord notifications
-- FastAPI dashboard (single admin)
-- Docker Compose deployment
+
+- **7 configurable brands** with YAML (no code changes to add brands)
+- **300+ seed topics** across 20+ categories
+- **OpenRouter AI integration** with budget controls (free model preferred, paid fallback optional)
+- **Pillow-based branded media rendering** (8 templates, 5 platform presets)
+- **Persistent SQLite job queue** with restart recovery and stuck job detection
+- **Non-blocking automation** — content generation continues even when no social accounts are authenticated
+- **Manual publishing fallback** — mark posts as manually published with optional URL
+- **Per-account publishing mode** — automatic or manual, independently configurable
+- **Discord notifications** with deduplication (auth errors, publishing failures, manual actions, daily summary)
+- **FastAPI dashboard** (single admin, HTMX + lightweight CSS)
+- **Docker Compose deployment** — single image, persistent volumes
 
 ## Quick Start
 
 ```bash
-git clone <repository>
+git clone https://github.com/code-abdulrehman/social-brand-engine.git
 cd social-brand-engine
 
 cp .env.example .env
-# Edit .env with your credentials
+# Edit .env with your credentials (ADMIN_USERNAME, ADMIN_PASSWORD, OPENROUTER_API_KEY, DISCORD_WEBHOOK_URL)
 
 docker compose up -d --build
 ```
@@ -29,23 +33,100 @@ docker compose up -d --build
 Open http://localhost:8000 and log in with admin credentials from `.env`.
 
 ## Configuration
-- `config/settings.yaml` - Global settings
-- `config/brands/*.yaml` - Brand configurations
-- `config/topics.yaml` - Topic library
-- `config/ai_models.yaml` - AI routing
-- `config/languages.yaml` - Language support
-- `config/content_formats.yaml` - Content formats
-- `config/platforms.yaml` - Platform adapters
-- `config/sources.yaml` - Approved sources
+
+| File | Purpose |
+|------|---------|
+| `config/settings.yaml` | Global settings (automation, AI, publishing, storage, notifications) |
+| `config/brands/*.yaml` | Brand configurations (7 sample brands included) |
+| `config/topics.yaml` | Topic library (300+ seed topics) |
+| `config/ai_models.yaml` | AI routing and budget limits |
+| `config/languages.yaml` | Language support (10 languages, RTL for Arabic/Urdu) |
+| `config/content_formats.yaml` | Content formats (16 types) |
+| `config/platforms.yaml` | Platform adapters (8 platforms) |
+| `config/sources.yaml` | Approved sources (FTC, books, Openverse, original ideas) |
 
 ## Routes
-- `/` - Dashboard
-- `/brands` - Brand management
-- `/accounts` - Social accounts
-- `/planner` - Content planner
-- `/queue` - Publishing queue
-- `/settings` - Settings
-- `/health` - Health check
+
+| Route | Purpose |
+|-------|---------|
+| `/` | Dashboard |
+| `/brands` | Add, edit, enable/disable brands |
+| `/accounts` | Connect and manage social accounts |
+| `/planner` | Weekly/monthly content plan |
+| `/queue` | Preview, approve, retry, cancel posts |
+| `/settings` | AI, budget, Discord and automation settings |
+| `/health` | Server health check |
+
+## API Endpoints
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/queue` | GET | List publishing jobs with filters (brand, platform, state, date, etc.) |
+| `/api/queue/{id}/retry` | POST | Retry a failed job |
+| `/api/queue/{id}/reschedule` | POST | Reschedule a job |
+| `/api/queue/{id}/mark-manual` | POST | Mark job as manually published |
+| `/api/queue/{id}/cancel` | POST | Cancel a job |
+| `/api/queue/{id}/preview` | GET | Preview job content |
+| `/api/queue/{id}/download-media` | GET | Download individual media file |
+| `/api/queue/{id}/download-package` | GET | Download complete publishing package (zip) |
+| `/api/accounts/{id}/mode` | POST | Set automatic or manual publishing mode |
+| `/api/accounts/{id}/reconnect` | POST | Reconnect account and resume jobs |
+| `/api/accounts` | GET | List all social accounts |
+| `/api/brands` | GET | List brands |
+| `/api/topics` | GET | List topics |
+| `/api/stats` | GET | Queue and automation stats |
+| `/api/reload-config` | POST | Reload YAML configurations |
+
+## Job Statuses
+
+- `generated` — Content created, awaiting processing
+- `ready_to_publish` — Ready for publishing
+- `scheduled` — Scheduled for future publishing
+- `authentication_required` — Account auth expired or missing
+- `manual_publishing_required` — Platform requires manual publishing
+- `failed` — Publishing failed after max retries
+- `retry_scheduled` — Retry with exponential backoff
+- `published_automatically` — Published via API
+- `published_manually` — Marked as manually published
+- `cancelled` — Job cancelled
+
+## Queue Actions
+
+For every pending or failed post:
+
+- Preview and edit generated content
+- Copy caption and hashtags
+- Download individual images or videos
+- Download complete publishing package (media + caption + metadata)
+- Open the intended social platform
+- Reconnect or authenticate the account
+- Retry automatic publishing
+- Reschedule the post
+- Mark as manually published (with optional published URL)
+- Cancel the publishing job
+
+## Testing
+
+```bash
+pip install pytest
+pytest tests/
+```
+
+18 tests pass covering: missing authentication, manual publishing, reconnection, automatic retry, restart recovery, duplicate prevention, queue filtering, content download, and AI fallback.
+
+## Deployment
+
+```bash
+docker compose up -d --build
+```
+
+Persistent volumes:
+- `social-data` — SQLite database and generated media
+- `config/` — Brand configurations (read-only)
+- `assets/` — Logos, fonts, images (read-only)
+
+Health check: `http://your-domain:8000/health`
 
 ## License
+
 Internal use. Media and font licenses documented in respective asset folders.
