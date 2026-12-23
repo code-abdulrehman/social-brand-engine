@@ -1,0 +1,566 @@
+import asyncio
+import json
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional
+
+from app.ai import ai_client, ContentGenerationRequest, GeneratedContent
+from app.database import get_db, VALID_JOB_STATUSES
+from app.media import media_renderer
+from app.notifications import discord_notifier
+from app.publishing import publishing_manager
+
+
+class WorkerState:
+    STOPPED = "stopped"
+    RUNNING = "running"
+    PAUSED = "paused"
+
+
+class Worker:
+    def __init__(self):
+        self.state = WorkerState.STOPPED
+        self._task: Optional[asyncio.Task] = None
+        self._stop_event = asyncio.Event()
+        self.app_state: Dict[str, Any] = {}
+        self._lock = asyncio.Lock()
+        self._auth_errors_reported: set = set()
+
+    def set_app_state(self, state: Dict[str, Any]):
+        self.app_state = state
+
+    def is_running(self) -> bool:
+        return self.state == WorkerState.RUNNING
+
+    def queue_size(self) -> int:
+        with get_db() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) as c FROM publishing_jobs WHERE state IN ('generated', 'ready_to_publish', 'scheduled', 'retry_scheduled')"
+            ).fetchone()
+        return row["c"] if row else 0
+
+    async def start(self):
+        if self._task and not self._task.done():
+            return
+        self._stop_event.clear()
+        self.state = WorkerState.RUNNING
+        self._task = asyncio.create_task(self._loop())
+        # Recover stuck jobs on startup
+        await self._recover_stuck_jobs()
+
+    async def stop(self):
+        self._stop_event.set()
+        if self._task:
+            try:
+                await asyncio.wait_for(self._task, timeout=10)
+            except Exception:
+                self._task.cancel()
+        self.state = WorkerState.STOPPED
+
+    async def pause(self):
+        self.state = WorkerState.PAUSED
+
+    async def resume(self):
+        self.state = WorkerState.RUNNING
+
+    async def _loop(self):
+        while not self._stop_event.is_set():
+            try:
+                if self.state == WorkerState.RUNNING:
+                    await self._process_cycle()
+            except Exception as e:
+                print(f"Worker cycle error: {e}")
+            try:
+                settings = self.app_state.get("settings")
+                interval = settings.queue_interval_seconds if settings and hasattr(settings, 'queue_interval_seconds') else 30
+                await asyncio.wait_for(self._stop_event.wait(), timeout=interval)
+            except asyncio.TimeoutError:
+                pass
+
+    async def _process_cycle(self):
+        settings = self.app_state.get("settings")
+        brands = self.app_state.get("brands", [])
+
+        if not settings or not settings.automation_enabled:
+            return
+
+        # Process pending/ready jobs (non-blocking - failures isolated per job)
+        await self._process_pending_jobs()
+
+        # Generate new content for brands that need it (independent of social auth)
+        await self._generate_daily_content(brands, settings)
+
+    async def _recover_stuck_jobs(self):
+        """Recover jobs stuck in processing state after a restart."""
+        with get_db() as conn:
+            stuck = conn.execute(
+                """SELECT * FROM publishing_jobs WHERE state = 'processing'"""
+            ).fetchall()
+        for job in stuck:
+            job_dict = dict(job)
+            with get_db() as conn:
+                conn.execute(
+                    "UPDATE publishing_jobs SET state = 'generated', updated_at = ? WHERE id = ?",
+                    (datetime.now(timezone.utc).isoformat(), job_dict["id"]),
+                )
+            print(f"Recovered stuck job {job_dict['id']} back to 'generated' state")
+
+    async def _process_pending_jobs(self):
+        """Process jobs that are ready to publish. Failures are isolated per job."""
+        with get_db() as conn:
+            now = datetime.now(timezone.utc).isoformat()
+            jobs = conn.execute(
+                """SELECT * FROM publishing_jobs
+                   WHERE state IN ('generated', 'ready_to_publish', 'retry_scheduled')
+                   AND (scheduled_at IS NULL OR scheduled_at <= ?)
+                   ORDER BY created_at ASC
+                   LIMIT 20""",
+                (now,),
+            ).fetchall()
+
+        for job in jobs:
+            await self._publish_job(dict(job))
+
+    async def _publish_job(self, job: dict):
+        async with self._lock:
+            job_id = job["id"]
+            brand_id = job["brand_id"]
+            account_id = job["account_id"]
+            platform = job["platform"]
+            state = job.get("state", "generated")
+
+            # Check account authorization before attempting publish
+            auth_ok = await publishing_manager.check_account_auth(account_id, platform)
+
+            # Check account publishing mode
+            with get_db() as conn:
+                account = conn.execute(
+                    "SELECT publishing_mode, authorization_status FROM social_accounts WHERE id = ?",
+                    (account_id,),
+                ).fetchone()
+
+            publishing_mode = account["publishing_mode"] if account else "automatic"
+            auth_status = account["authorization_status"] if account else "not_configured"
+
+            # Determine if we should attempt automatic publishing
+            can_publish_auto = (
+                auth_ok
+                and publishing_mode == "automatic"
+                and auth_status in ("configured", "authorized", "connected")
+            )
+
+            if not can_publish_auto:
+                # Set appropriate status based on why we can't publish
+                if auth_status in ("not_configured", "expired", "revoked") or not auth_ok:
+                    new_state = "authentication_required"
+                elif publishing_mode == "manual":
+                    new_state = "manual_publishing_required"
+                else:
+                    new_state = "authentication_required"
+
+                with get_db() as conn:
+                    conn.execute(
+                        "UPDATE publishing_jobs SET state = ?, updated_at = ? WHERE id = ?",
+                        (new_state, datetime.now(timezone.utc).isoformat(), job_id),
+                    )
+
+                # Send deduplicated notification for auth errors (once per brand/platform)
+                if new_state == "authentication_required":
+                    dedup_key = f"auth_error_{brand_id}_{platform}"
+                    if dedup_key not in self._auth_errors_reported:
+                        self._auth_errors_reported.add(dedup_key)
+                        brand = self._get_brand_name(brand_id)
+                        asyncio.create_task(
+                            discord_notifier.auth_error(brand, platform)
+                        )
+                return
+
+            # Attempt publishing
+            with get_db() as conn:
+                conn.execute(
+                    "UPDATE publishing_jobs SET state = 'processing', updated_at = ? WHERE id = ?",
+                    (datetime.now(timezone.utc).isoformat(), job_id),
+                )
+
+            try:
+                result = await publishing_manager.publish_job(job)
+
+                with get_db() as conn:
+                    if result.success:
+                        conn.execute(
+                            """UPDATE publishing_jobs
+                               SET state = 'published_automatically', published_at = ?, platform_post_id = ?, platform_url = ?, updated_at = ?
+                               WHERE id = ?""",
+                            (
+                                datetime.now(timezone.utc).isoformat(),
+                                result.platform_post_id,
+                                result.platform_url,
+                                datetime.now(timezone.utc).isoformat(),
+                                job_id,
+                            ),
+                        )
+                        conn.execute(
+                            """INSERT INTO published_posts (id, job_id, brand_id, account_id, platform, platform_post_id, platform_url, published_at, caption_snippet, publishing_mode)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'automatic')""",
+                            (
+                                str(uuid.uuid4()),
+                                job_id,
+                                brand_id,
+                                account_id,
+                                platform,
+                                result.platform_post_id,
+                                result.platform_url,
+                                datetime.now(timezone.utc).isoformat(),
+                                job.get("caption", "")[:100],
+                            ),
+                        )
+                    elif result.manual_required:
+                        conn.execute(
+                            "UPDATE publishing_jobs SET state = 'manual_publishing_required', error_message = ?, updated_at = ? WHERE id = ?",
+                            (result.error, datetime.now(timezone.utc).isoformat(), job_id),
+                        )
+                    else:
+                        await self._handle_job_failure(conn, job, result.error)
+            except Exception as e:
+                with get_db() as conn:
+                    await self._handle_job_failure(conn, job, str(e))
+
+    async def _handle_job_failure(self, conn, job: dict, error: str):
+        """Handle a job failure with retry logic."""
+        job_id = job["id"]
+        retry_count = job.get("retry_count", 0) + 1
+        max_retries = job.get("max_retries", 3)
+
+        if retry_count >= max_retries:
+            conn.execute(
+                "UPDATE publishing_jobs SET state = 'failed', error_message = ?, updated_at = ? WHERE id = ?",
+                (error, datetime.now(timezone.utc).isoformat(), job_id),
+            )
+            # Send deduplicated notification
+            brand = self._get_brand_name(job["brand_id"])
+            dedup_key = f"publish_fail_{job['brand_id']}_{job['platform']}"
+            if dedup_key not in self._auth_errors_reported:
+                self._auth_errors_reported.add(dedup_key)
+                asyncio.create_task(
+                    discord_notifier.publishing_error(brand, job["platform"], error)
+                )
+        else:
+            retry_delay = min(300 * (2 ** (retry_count - 1)), 3600)
+            next_retry = datetime.now(timezone.utc) + timedelta(seconds=retry_delay)
+            conn.execute(
+                """UPDATE publishing_jobs
+                   SET state = 'retry_scheduled', retry_count = ?, error_message = ?, scheduled_at = ?, updated_at = ?
+                   WHERE id = ?""",
+                (retry_count, error, next_retry.isoformat(), datetime.now(timezone.utc).isoformat(), job_id),
+            )
+
+    def _get_brand_name(self, brand_id: str) -> str:
+        brands = self.app_state.get("brands", [])
+        for b in brands:
+            if b.get("id") == brand_id:
+                return b.get("name", brand_id)
+        return brand_id
+
+    async def _generate_daily_content(self, brands: List[dict], settings):
+        """Generate content for brands. Independent of social auth."""
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        with get_db() as conn:
+            existing = conn.execute(
+                "SELECT COUNT(*) as c FROM content_plans WHERE schedule_date = ?", (today,)
+            ).fetchone()
+        if existing["c"] > 0:
+            return
+
+        topics_data = self.app_state.get("topics", {})
+        topic_groups = topics_data.get("topic_groups", {})
+
+        for brand in brands:
+            if not brand.get("enabled"):
+                continue
+            brand_id = brand["id"]
+            ideas_per_day = brand.get("content", {}).get("ideas_per_day", 2)
+            topic_groups_for_brand = brand.get("content", {}).get("topic_groups", [])
+
+            count = 0
+            for group_name in topic_groups_for_brand:
+                if count >= ideas_per_day:
+                    break
+                group = topic_groups.get(group_name, {})
+                for topic in group.get("topics", []):
+                    if count >= ideas_per_day:
+                        break
+                    topic_id = topic.get("topic_id", group_name)
+                    await self._create_content_plan_and_job(brand_id, topic_id, today, brand)
+                    count += 1
+
+    async def _create_content_plan_and_job(self, brand_id: str, topic_id: str, schedule_date: str, brand: dict):
+        """Create a content plan and publishing job. Content generated independently of auth."""
+        # Check if job already exists for this brand/topic/date
+        with get_db() as conn:
+            existing = conn.execute(
+                """SELECT pj.id FROM publishing_jobs pj
+                   JOIN master_content mc ON pj.master_content_id = mc.id
+                   WHERE mc.brand_id = ? AND mc.topic_id = ? AND date(pj.created_at) = ?
+                   LIMIT 1""",
+                (brand_id, topic_id, schedule_date),
+            ).fetchone()
+            if existing:
+                return  # Don't create duplicate
+
+        # Generate AI content (independent of social auth)
+        try:
+            request = ContentGenerationRequest(
+                brand_id=brand_id,
+                topic_id=topic_id,
+                format_id="question",
+                language_code="en",
+            )
+            content = await ai_client.generate_content(request)
+        except Exception as e:
+            print(f"Content generation error for {brand_id}/{topic_id}: {e}")
+            # Create fallback content
+            content = GeneratedContent(
+                topic_id=topic_id,
+                brand_id=brand_id,
+                format_id="question",
+                hook=f"Learn about {topic_id}",
+                headline=f"Understanding {topic_id}",
+                body_text=f"Practical information about {topic_id}.",
+                image_search_keywords=[topic_id, brand_id],
+                platform_captions={},
+                source_references=[],
+                content_format="question",
+                media_requirements={},
+                review_status="pending",
+            )
+
+        # Save master content
+        master_id = str(uuid.uuid4())
+        try:
+            with get_db() as conn:
+                conn.execute(
+                    """INSERT INTO master_content (id, brand_id, topic_id, format_id, hook, headline, body_text,
+                       educational_explanation, puzzle_answer, image_search_keywords, source_references,
+                       media_requirements, review_status, created_at, updated_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        master_id, brand_id, topic_id, "question", content.hook, content.headline,
+                        content.body_text, content.educational_explanation, content.puzzle_answer,
+                        ",".join(content.image_search_keywords), ",".join(content.source_references),
+                        json.dumps(content.media_requirements), content.review_status,
+                        datetime.now(timezone.utc).isoformat(), datetime.now(timezone.utc).isoformat(),
+                    ),
+                )
+        except Exception as e:
+            print(f"Failed to save master content: {e}")
+            return
+
+        # Create content plan
+        plan_id = str(uuid.uuid4())
+        try:
+            with get_db() as conn:
+                conn.execute(
+                    """INSERT INTO content_plans (id, brand_id, topic_id, schedule_date, status, created_at)
+                       VALUES (?, ?, ?, ?, 'planned', ?)""",
+                    (plan_id, brand_id, topic_id, schedule_date, datetime.now(timezone.utc).isoformat()),
+                )
+        except Exception as e:
+            print(f"Failed to save content plan: {e}")
+            return
+
+        # Create publishing jobs for each destination account
+        destinations = brand.get("destinations", [])
+        for dest in destinations:
+            if not dest.get("enabled", True):
+                continue
+            account_ref = dest.get("account_ref", "")
+            languages = dest.get("languages", ["en"])
+            dest_mode = dest.get("mode", "automatic")
+
+            for lang in languages:
+                # Find or create account for this ref
+                account_id = await self._get_or_create_account(brand_id, account_ref, dest.get("platform", "facebook"), lang)
+
+                # Create unique key to prevent duplicates
+                unique_key = f"{brand_id}:{account_ref}:{topic_id}:{lang}:{schedule_date}"
+                try:
+                    with get_db() as conn:
+                        existing_job = conn.execute(
+                            "SELECT id FROM publishing_jobs WHERE unique_key = ?", (unique_key,)
+                        ).fetchone()
+                        if existing_job:
+                            continue
+
+                        # Render media
+                        media_path = ""
+                        try:
+                            media_path = media_renderer.render(
+                                brand_id=brand_id,
+                                template_id="question_card",
+                                content={
+                                    "headline": content.headline,
+                                    "body_text": content.body_text,
+                                    "call_to_action": brand.get("branding", {}).get("call_to_action", "Follow for more"),
+                                },
+                                preset="square",
+                                language_code=lang,
+                            )
+                        except Exception as e:
+                            print(f"Media rendering error: {e}")
+
+                        # Determine initial state based on account auth
+                        initial_state = "generated"
+
+                        job_id = str(uuid.uuid4())
+                        now = datetime.now(timezone.utc).isoformat()
+
+                        conn.execute(
+                            """INSERT INTO publishing_jobs (id, brand_id, account_id, master_content_id, platform,
+                               language_code, state, caption, hashtags, media_path, unique_key, created_at, updated_at)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                            (
+                                job_id, brand_id, account_id, master_id, dest.get("platform", "facebook"),
+                                lang, initial_state, content.platform_captions.get(dest.get("platform", "facebook"), content.headline),
+                                "", media_path, unique_key, now, now,
+                            ),
+                        )
+                except Exception as e:
+                    print(f"Failed to create publishing job for {unique_key}: {e}")
+                    continue
+
+    async def _get_or_create_account(self, brand_id: str, account_ref: str, platform: str, language_code: str) -> str:
+        """Get existing account or create a placeholder for the account ref."""
+        with get_db() as conn:
+            existing = conn.execute(
+                "SELECT id FROM social_accounts WHERE brand_id = ? AND username = ?",
+                (brand_id, account_ref),
+            ).fetchone()
+            if existing:
+                return existing["id"]
+
+            account_id = str(uuid.uuid4())
+            now = datetime.now(timezone.utc).isoformat()
+            conn.execute(
+                """INSERT INTO social_accounts (id, brand_id, platform, username, display_name,
+                   authorization_status, publishing_mode, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, 'not_configured', 'automatic', ?, ?)""",
+                (account_id, brand_id, platform, account_ref, account_ref, now, now),
+            )
+            return account_id
+
+    async def resume_jobs_for_account(self, account_id: str):
+        """Resume eligible pending jobs for an account after auth resolution."""
+        with get_db() as conn:
+            jobs = conn.execute(
+                """SELECT * FROM publishing_jobs
+                   WHERE account_id = ? AND state IN ('authentication_required', 'manual_publishing_required', 'failed')
+                   ORDER BY created_at ASC""",
+                (account_id,),
+            ).fetchall()
+
+        for job in jobs:
+            job_dict = dict(job)
+            # Reset failed jobs to generated for retry
+            new_state = "generated" if job_dict["state"] == "failed" else job_dict["state"]
+            with get_db() as conn:
+                conn.execute(
+                    "UPDATE publishing_jobs SET state = ?, retry_count = 0, error_message = NULL, updated_at = ? WHERE id = ?",
+                    (new_state, datetime.now(timezone.utc).isoformat(), job_dict["id"]),
+                )
+
+    async def mark_job_manual_published(self, job_id: str, published_url: Optional[str] = None) -> bool:
+        """Mark a job as manually published."""
+        with get_db() as conn:
+            job = conn.execute("SELECT * FROM publishing_jobs WHERE id = ?", (job_id,)).fetchone()
+            if not job:
+                return False
+
+            conn.execute(
+                "UPDATE publishing_jobs SET state = 'published_manually', published_at = ?, platform_url = ?, updated_at = ? WHERE id = ?",
+                (datetime.now(timezone.utc).isoformat(), published_url, datetime.now(timezone.utc).isoformat(), job_id),
+            )
+            conn.execute(
+                """INSERT INTO published_posts (id, job_id, brand_id, account_id, platform, platform_post_id, platform_url, published_at, caption_snippet, publishing_mode)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual')""",
+                (
+                    str(uuid.uuid4()),
+                    job_id,
+                    job["brand_id"],
+                    job["account_id"],
+                    job["platform"],
+                    None,
+                    published_url,
+                    datetime.now(timezone.utc).isoformat(),
+                    (job["caption"][:100] if job["caption"] else ""),
+                ),
+            )
+        return True
+
+    async def cancel_job(self, job_id: str) -> bool:
+        """Cancel a publishing job."""
+        with get_db() as conn:
+            row = conn.execute(
+                "UPDATE publishing_jobs SET state = 'cancelled', updated_at = ? WHERE id = ?",
+                (datetime.now(timezone.utc).isoformat(), job_id),
+            )
+        return row.rowcount > 0
+
+    async def reschedule_job(self, job_id: str, new_scheduled_at: str) -> bool:
+        """Reschedule a publishing job."""
+        with get_db() as conn:
+            row = conn.execute(
+                "UPDATE publishing_jobs SET state = 'scheduled', scheduled_at = ?, updated_at = ? WHERE id = ?",
+                (new_scheduled_at, datetime.now(timezone.utc).isoformat(), job_id),
+            )
+        return row.rowcount > 0
+
+    async def get_jobs(self, filters: Optional[dict] = None) -> List[dict]:
+        """Get publishing jobs with optional filters."""
+        query = """SELECT pj.*, b.name as brand_name, sa.username as account_username, sa.platform as account_platform,
+                          sa.authorization_status, sa.publishing_mode
+                   FROM publishing_jobs pj
+                   JOIN brands b ON pj.brand_id = b.id
+                   JOIN social_accounts sa ON pj.account_id = sa.id"""
+        params = []
+        conditions = []
+
+        if filters:
+            if filters.get("brand_id"):
+                conditions.append("pj.brand_id = ?")
+                params.append(filters["brand_id"])
+            if filters.get("platform"):
+                conditions.append("pj.platform = ?")
+                params.append(filters["platform"])
+            if filters.get("account_id"):
+                conditions.append("pj.account_id = ?")
+                params.append(filters["account_id"])
+            if filters.get("language_code"):
+                conditions.append("pj.language_code = ?")
+                params.append(filters["language_code"])
+            if filters.get("state"):
+                conditions.append("pj.state = ?")
+                params.append(filters["state"])
+            if filters.get("date"):
+                conditions.append("date(pj.created_at) = ?")
+                params.append(filters["date"])
+
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+
+        query += " ORDER BY pj.created_at DESC"
+
+        with get_db() as conn:
+            rows = conn.execute(query, params).fetchall()
+        return [dict(row) for row in rows]
+
+    async def update_account_publishing_mode(self, account_id: str, mode: str) -> bool:
+        """Set manual or automatic publishing mode for an account."""
+        with get_db() as conn:
+            row = conn.execute(
+                "UPDATE social_accounts SET publishing_mode = ?, updated_at = ? WHERE id = ?",
+                (mode, datetime.now(timezone.utc).isoformat(), account_id),
+            )
+        return row.rowcount > 0
+
+
+worker = Worker()
