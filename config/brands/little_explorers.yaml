@@ -1,0 +1,72 @@
+id: little_explorers
+name: Little Explorers
+enabled: true
+
+description: >
+  Counting, shapes, colors, vocabulary,
+  animals, basic mathematics, general science
+  and original educational stories for children.
+
+audience:
+  age_min: 5
+  age_max: 12
+  genders: all
+  countries:
+    - US
+    - GB
+    - CA
+    - AU
+    - IN
+  interests:
+    - kids_education
+
+languages:
+  primary: en
+  available:
+    - en
+    - es
+    - fr
+
+branding:
+  logo: assets/logos/little_explorers.png
+  primary_color: "#F39C12"
+  secondary_color: "#F5B7B1"
+  font: Noto Sans
+  logo_position: top_left
+  logo_enabled: true
+  call_to_action: Learn and play every day
+
+content:
+  ideas_per_day: 1
+  topic_groups:
+    - kids_education
+
+  formats:
+    - educational_explanation
+    - puzzle
+    - checklist
+    - fact
+
+  sources:
+    - original_ideas
+
+schedule:
+  timezone: America/New_York
+  preferred_times:
+    - "10:00"
+
+destinations:
+  - account_ref: le_facebook_01
+    languages: [en]
+    enabled: true
+
+  - account_ref: le_instagram_01
+    languages: [en]
+    enabled: true
+
+rules:
+  medical_content: false
+  religious_content: false
+  misleading_claims: false
+  source_required_for_facts: false
+  manual_review_for_sensitive_topics: true

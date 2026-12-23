@@ -1,0 +1,85 @@
+id: style_living
+name: Style & Living
+enabled: true
+
+description: >
+  Men's fashion, women's fashion,
+  outfit combinations, color coordination,
+  interior design and practical lifestyle tips.
+
+audience:
+  age_min: 18
+  age_max: 65
+  genders: all
+  countries:
+    - US
+    - GB
+    - CA
+    - AU
+    - IN
+  interests:
+    - mens_fashion
+    - womens_fashion
+    - home_aesthetics
+    - food_culture
+    - creativity_hobbies
+
+languages:
+  primary: en
+  available:
+    - en
+    - es
+    - fr
+
+branding:
+  logo: assets/logos/style_living.png
+  primary_color: "#8E44AD"
+  secondary_color: "#BB8FCE"
+  font: Noto Sans
+  logo_position: top_left
+  logo_enabled: true
+  call_to_action: Live with style
+
+content:
+  ideas_per_day: 2
+  topic_groups:
+    - mens_fashion
+    - womens_fashion
+    - home_aesthetics
+    - food_culture
+    - creativity_hobbies
+
+  formats:
+    - recommendation
+    - comparison
+    - checklist
+    - practical_tip
+
+  sources:
+    - original_ideas
+
+schedule:
+  timezone: America/New_York
+  preferred_times:
+    - "11:00"
+    - "17:00"
+
+destinations:
+  - account_ref: sl_facebook_01
+    languages: [en]
+    enabled: true
+
+  - account_ref: sl_instagram_01
+    languages: [en]
+    enabled: true
+
+  - account_ref: sl_pinterest_01
+    languages: [en]
+    enabled: true
+
+rules:
+  medical_content: false
+  religious_content: false
+  misleading_claims: false
+  source_required_for_facts: false
+  manual_review_for_sensitive_topics: false

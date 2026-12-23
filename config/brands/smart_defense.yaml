@@ -1,0 +1,93 @@
+id: smart_defense
+name: Smart Defense
+enabled: true
+
+description: >
+  Practical knowledge about scams,
+  consumer protection, communication
+  and common business mistakes.
+
+audience:
+  age_min: 20
+  age_max: 65
+  genders: all
+  countries:
+    - US
+    - GB
+    - CA
+    - AU
+  interests:
+    - scam_awareness
+    - business
+    - consumer_safety
+    - practical_knowledge
+
+languages:
+  primary: en
+  available:
+    - en
+    - es
+    - ar
+    - ur
+
+branding:
+  logo: assets/logos/smart_defense.png
+  primary_color: "#142D3C"
+  secondary_color: "#A0D6CA"
+  font: Noto Sans
+  logo_position: top_left
+  logo_enabled: true
+  call_to_action: Follow for practical tips
+
+content:
+  ideas_per_day: 2
+  topic_groups:
+    - scam_awareness
+    - business_mistakes
+    - book_lessons
+    - digital_safety
+    - consumer_protection
+
+  formats:
+    - question
+    - warning
+    - checklist
+    - comparison
+    - infographic
+
+  sources:
+    - approved_books
+    - ftc_consumer_advice
+    - approved_news
+    - original_ideas
+
+schedule:
+  timezone: America/New_York
+  preferred_times:
+    - "09:00"
+    - "18:00"
+
+destinations:
+  - account_ref: sd_facebook_01
+    languages: [en]
+    enabled: true
+
+  - account_ref: sd_instagram_01
+    languages: [en]
+    enabled: true
+
+  - account_ref: sd_linkedin_01
+    languages: [en]
+    enabled: true
+
+  - account_ref: sd_tiktok_01
+    languages: [en]
+    mode: manual
+    enabled: true
+
+rules:
+  medical_content: false
+  religious_content: false
+  misleading_claims: false
+  source_required_for_facts: true
+  manual_review_for_sensitive_topics: true

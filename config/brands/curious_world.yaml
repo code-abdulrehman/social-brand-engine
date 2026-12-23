@@ -1,0 +1,90 @@
+id: curious_world
+name: Curious World
+enabled: true
+
+description: >
+  History, geography, science, nature,
+  inventions and interesting verified facts
+  for a broad adult audience.
+
+audience:
+  age_min: 16
+  age_max: 65
+  genders: all
+  countries:
+    - US
+    - GB
+    - CA
+    - AU
+    - IN
+  interests:
+    - history
+    - science
+    - geography
+    - nature
+    - nostalgia
+    - curiosity
+
+languages:
+  primary: en
+  available:
+    - en
+    - es
+    - fr
+    - de
+
+branding:
+  logo: assets/logos/curious_world.png
+  primary_color: "#2C3E50"
+  secondary_color: "#E74C3C"
+  font: Noto Sans
+  logo_position: top_left
+  logo_enabled: true
+  call_to_action: Stay curious, keep learning
+
+content:
+  ideas_per_day: 2
+  topic_groups:
+    - history
+    - science
+    - geography_culture
+    - animals_nature
+    - nostalgia
+    - curiosity
+
+  formats:
+    - fact
+    - question
+    - trivia
+    - educational_explanation
+    - infographic
+
+  sources:
+    - approved_books
+    - original_ideas
+
+schedule:
+  timezone: America/New_York
+  preferred_times:
+    - "10:00"
+    - "20:00"
+
+destinations:
+  - account_ref: cw_facebook_01
+    languages: [en]
+    enabled: true
+
+  - account_ref: cw_instagram_01
+    languages: [en]
+    enabled: true
+
+  - account_ref: cw_pinterest_01
+    languages: [en]
+    enabled: true
+
+rules:
+  medical_content: false
+  religious_content: false
+  misleading_claims: false
+  source_required_for_facts: true
+  manual_review_for_sensitive_topics: false

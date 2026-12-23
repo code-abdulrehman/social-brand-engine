@@ -1,0 +1,76 @@
+id: mind_arena
+name: Mind Arena
+enabled: true
+
+description: >
+  Logic puzzles, mathematical challenges,
+  observation games, visual puzzles,
+  deduction and lateral thinking for
+  teenagers and adults.
+
+audience:
+  age_min: 13
+  age_max: 65
+  genders: all
+  countries:
+    - US
+    - GB
+    - CA
+    - AU
+    - IN
+  interests:
+    - brain_challenges
+    - puzzles
+    - logic
+    - deduction
+
+languages:
+  primary: en
+  available:
+    - en
+    - es
+    - fr
+
+branding:
+  logo: assets/logos/mind_arena.png
+  primary_color: "#6C3483"
+  secondary_color: "#A569BD"
+  font: Noto Sans
+  logo_position: top_left
+  logo_enabled: true
+  call_to_action: Challenge your mind daily
+
+content:
+  ideas_per_day: 1
+  topic_groups:
+    - brain_challenges
+
+  formats:
+    - puzzle
+    - visual_challenge
+    - trivia
+    - question
+
+  sources:
+    - original_ideas
+
+schedule:
+  timezone: America/New_York
+  preferred_times:
+    - "12:00"
+
+destinations:
+  - account_ref: ma_facebook_01
+    languages: [en]
+    enabled: true
+
+  - account_ref: ma_instagram_01
+    languages: [en]
+    enabled: true
+
+rules:
+  medical_content: false
+  religious_content: false
+  misleading_claims: false
+  source_required_for_facts: false
+  manual_review_for_sensitive_topics: false

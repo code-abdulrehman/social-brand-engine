@@ -1,0 +1,2159 @@
+topic_groups:
+
+  scam_awareness:
+    brand: smart_defense
+    age_range: [20, 65]
+    formats: [scam_warning, checklist, practical_tip, fact]
+    review_required: true
+    source_required: true
+    topics:
+      - topic_id: scam_001
+        title: Fake job offers asking for upfront payment
+        category: scam_awareness
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: scam_002
+        title: Online shopping fraud warning signs
+        category: scam_awareness
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: scam_003
+        title: Investment scam red flags to recognize
+        category: scam_awareness
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: scam_004
+        title: Fake customer support phone calls
+        category: scam_awareness
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: scam_005
+        title: Phishing email identification tips
+        category: scam_awareness
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: scam_006
+        title: Fake delivery message scams
+        category: scam_awareness
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: scam_007
+        title: Marketplace safety when buying locally
+        category: scam_awareness
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: scam_008
+        title: Subscription trap recognition and cancellation
+        category: scam_awareness
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: scam_009
+        title: Identity protection basics
+        category: scam_awareness
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: scam_010
+        title: Misleading advertisement patterns
+        category: scam_awareness
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: scam_011
+        title: Romance scam warning signs
+        category: scam_awareness
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: scam_012
+        title: Tech support scam recognition
+        category: scam_awareness
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: scam_013
+        title: Fake charity donation requests
+        category: scam_awareness
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: scam_014
+        title: Gift card payment scam warning
+        category: scam_awareness
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: scam_015
+        title: Social media impersonation scams
+        category: scam_awareness
+        age_range: [20, 65]
+        evergreen: true
+
+  business_mistakes:
+    brand: smart_career
+    age_range: [22, 65]
+    formats: [practical_tip, checklist, fact, comparison]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: biz_001
+        title: Revenue versus profit distinction
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: biz_002
+        title: Poor cash flow management warning signs
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: biz_003
+        title: Customer retention strategies
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: biz_004
+        title: Pricing mistakes small businesses make
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: biz_005
+        title: Unclear business agreements risk
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: biz_006
+        title: Inventory management basics
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: biz_007
+        title: Business communication principles
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: biz_008
+        title: Negotiation principles for professionals
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: biz_009
+        title: Product positioning fundamentals
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: biz_010
+        title: Common startup mistakes to avoid
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: biz_011
+        title: Hiring mistakes that cost time
+        category: business
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: biz_012
+        title: Marketing budget allocation tips
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: biz_013
+        title: Customer complaint handling
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: biz_014
+        title: Scaling too quickly risks
+        category: business
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: biz_015
+        title: Work-life balance for entrepreneurs
+        category: business
+        age_range: [22, 65]
+        evergreen: true
+
+  entertainment_questions:
+    brand: entertainment
+    age_range: [18, 65]
+    formats: [question, trivia, nostalgia, recommendation]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: ent_001
+        title: Underrated movies worth discovering
+        category: movies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_002
+        title: Unforgettable movie endings
+        category: movies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_003
+        title: Best mystery movies recommendations
+        category: movies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_004
+        title: Favorite fictional characters discussion
+        category: movies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_005
+        title: Childhood television shows nostalgia
+        category: television
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: ent_006
+        title: Movies worth watching twice
+        category: movies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_007
+        title: Best fictional worlds to explore
+        category: movies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_008
+        title: Movie recommendations by mood
+        category: movies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_009
+        title: Original movie trivia questions
+        category: movies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_010
+        title: Book versus movie adaptation comparison
+        category: movies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_011
+        title: Classic films everyone should see
+        category: movies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_012
+        title: TV show recommendations by genre
+        category: television
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_013
+        title: Memorable movie quotes discussion
+        category: movies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_014
+        title: Underrated TV series
+        category: television
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ent_015
+        title: Movie soundtracks that define scenes
+        category: movies
+        age_range: [18, 65]
+        evergreen: true
+
+  kids_education:
+    brand: little_explorers
+    age_range: [5, 12]
+    formats: [educational_explanation, puzzle, checklist, fact]
+    review_required: true
+    source_required: false
+    topics:
+      - topic_id: kids_001
+        title: Counting from 1 to 20
+        category: kids_education
+        age_range: [5, 8]
+        evergreen: true
+      - topic_id: kids_002
+        title: Alphabet learning activity
+        category: kids_education
+        age_range: [5, 8]
+        evergreen: true
+      - topic_id: kids_003
+        title: Colors and their names
+        category: kids_education
+        age_range: [5, 8]
+        evergreen: true
+      - topic_id: kids_004
+        title: Basic shapes recognition
+        category: kids_education
+        age_range: [5, 8]
+        evergreen: true
+      - topic_id: kids_005
+        title: Common animal names
+        category: kids_education
+        age_range: [5, 10]
+        evergreen: true
+      - topic_id: kids_006
+        title: Simple addition for beginners
+        category: kids_education
+        age_range: [6, 10]
+        evergreen: true
+      - topic_id: kids_007
+        title: Vocabulary building words
+        category: kids_education
+        age_range: [6, 12]
+        evergreen: true
+      - topic_id: kids_008
+        title: Original short stories for children
+        category: kids_education
+        age_range: [5, 12]
+        evergreen: true
+      - topic_id: kids_009
+        title: Pattern recognition games
+        category: kids_education
+        age_range: [6, 10]
+        evergreen: true
+      - topic_id: kids_010
+        title: General science facts for kids
+        category: kids_education
+        age_range: [7, 12]
+        evergreen: true
+      - topic_id: kids_011
+        title: Seasons and weather basics
+        category: kids_education
+        age_range: [5, 10]
+        evergreen: true
+      - topic_id: kids_012
+        title: Plant life cycle simple explanation
+        category: kids_education
+        age_range: [7, 12]
+        evergreen: true
+      - topic_id: kids_013
+        title: Healthy habits for children
+        category: kids_education
+        age_range: [5, 12]
+        evergreen: true
+      - topic_id: kids_014
+        title: Time telling basics
+        category: kids_education
+        age_range: [7, 10]
+        evergreen: true
+      - topic_id: kids_015
+        title: Opposite words learning activity
+        category: kids_education
+        age_range: [5, 8]
+        evergreen: true
+
+  brain_challenges:
+    brand: mind_arena
+    age_range: [13, 65]
+    formats: [puzzle, visual_challenge, trivia, question]
+    review_required: true
+    source_required: false
+    topics:
+      - topic_id: brain_001
+        title: Logic grid puzzle with solution
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_002
+        title: Mathematical sequence challenge
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_003
+        title: Observation spot-the-difference
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_004
+        title: Visual pattern completion
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_005
+        title: Deduction mystery puzzle
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_006
+        title: Lateral thinking riddle
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_007
+        title: Number cross puzzle
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_008
+        title: Word association challenge
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_009
+        title: Memory sequence game
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_010
+        title: Original quiz with verified answers
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_011
+        title: Optical illusion explanation
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_012
+        title: Logic chain reasoning puzzle
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_013
+        title: Spatial reasoning challenge
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_014
+        title: Critical thinking question
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: brain_015
+        title: Verified brain teaser collection
+        category: brain_challenges
+        age_range: [13, 65]
+        evergreen: true
+
+  history:
+    brand: curious_world
+    age_range: [16, 65]
+    formats: [fact, educational_explanation, trivia, nostalgia]
+    review_required: false
+    source_required: true
+    topics:
+      - topic_id: hist_001
+        title: Ancient inventions still used today
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_002
+        title: Forgotten historical events
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_003
+        title: Historical figures with surprising facts
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_004
+        title: Ancient civilizations overview
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_005
+        title: Historical myths debunked
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_006
+        title: Wars that changed borders
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_007
+        title: Historical discoveries timeline
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_008
+        title: Ancient writing systems
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_009
+        title: Historical turning points
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_010
+        title: Everyday life in ancient times
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_011
+        title: Explorers and their journeys
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_012
+        title: Historical inventions timeline
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_013
+        title: Ancient architectural wonders
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_014
+        title: Historical treaties and agreements
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: hist_015
+        title: Historical currency evolution
+        category: history
+        age_range: [16, 65]
+        evergreen: true
+
+  science:
+    brand: curious_world
+    age_range: [13, 65]
+    formats: [educational_explanation, fact, infographic, trivia]
+    review_required: false
+    source_required: true
+    topics:
+      - topic_id: sci_001
+        title: Space exploration milestones
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_002
+        title: Human body fascinating facts
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_003
+        title: Climate change explained simply
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_004
+        title: Renewable energy types comparison
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_005
+        title: Space mission discoveries
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_006
+        title: Animal adaptation examples
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_007
+        title: Scientific method steps explained
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_008
+        title: Periodic table element highlights
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_009
+        title: Weather phenomena explained
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_010
+        title: Plant photosynthesis basics
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_011
+        title: Space telescope discoveries
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_012
+        title: Simple physics in daily life
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_013
+        title: Chemistry experiments safe at home
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_014
+        title: Biology cell structure basics
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sci_015
+        title: Astronomy constellation guide
+        category: science
+        age_range: [13, 65]
+        evergreen: true
+
+  mens_fashion:
+    brand: style_living
+    age_range: [18, 65]
+    formats: [recommendation, comparison, checklist, practical_tip]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: fashion_m_001
+        title: Men's casual outfit combinations
+        category: mens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_m_002
+        title: Color coordination guide for men
+        category: mens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_m_003
+        title: Men's wardrobe essentials
+        category: mens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_m_004
+        title: Men's shoes selection guide
+        category: mens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_m_005
+        title: Business casual dressing tips
+        category: mens_fashion
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: fashion_m_006
+        title: Men's accessory coordination
+        category: mens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_m_007
+        title: Seasonal men's fashion tips
+        category: mens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_m_008
+        title: Men's grooming basics
+        category: mens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_m_009
+        title: Suit fitting guide
+        category: mens_fashion
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: fashion_m_010
+        title: Men's closet organization tips
+        category: mens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_m_011
+        title: Men's fabric types guide
+        category: mens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_m_012
+        title: Men's layering techniques
+        category: mens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_m_013
+        title: Men's formal wear basics
+        category: mens_fashion
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: fashion_m_014
+        title: Men's seasonal color palette
+        category: mens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_m_015
+        title: Men's wardrobe capsule collection
+        category: mens_fashion
+        age_range: [18, 65]
+        evergreen: true
+
+  womens_fashion:
+    brand: style_living
+    age_range: [18, 65]
+    formats: [recommendation, comparison, checklist, practical_tip]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: fashion_w_001
+        title: Women's capsule wardrobe essentials
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_002
+        title: Color coordination for women
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_003
+        title: Outfit combinations for work
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_004
+        title: Women's shoe styling guide
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_005
+        title: Accessory pairing basics
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_006
+        title: Seasonal fashion transitions
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_007
+        title: Dress code decoding guide
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_008
+        title: Closet organization tips
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_009
+        title: Fabric care guide
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_010
+        title: Personal style discovery questions
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_011
+        title: Mix and match clothing pieces
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_012
+        title: Seasonal color analysis basics
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_013
+        title: Minimalist wardrobe building
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_014
+        title: Travel wardrobe planning
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: fashion_w_015
+        title: Fashion trend verification tips
+        category: womens_fashion
+        age_range: [18, 65]
+        evergreen: true
+
+  home_aesthetics:
+    brand: style_living
+    age_range: [22, 65]
+    formats: [recommendation, checklist, practical_tip, comparison]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: home_001
+        title: Interior design color schemes
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_002
+        title: Room organization checklist
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_003
+        title: Small space decoration tips
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_004
+        title: Lighting selection guide
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_005
+        title: Furniture arrangement basics
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_006
+        title: Indoor plant care basics
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_007
+        title: Wall art placement guide
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_008
+        title: Kitchen organization tips
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_009
+        title: Bedroom layout ideas
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_010
+        title: Bathroom storage solutions
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_011
+        title: Home cleaning schedule
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_012
+        title: Decorative mirror placement
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_013
+        title: Curtain and blind selection
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_014
+        title: Home entryway organization
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: home_015
+        title: Sustainable home decor tips
+        category: home_aesthetics
+        age_range: [22, 65]
+        evergreen: true
+
+  technology:
+    brand: smart_career
+    age_range: [18, 65]
+    formats: [educational_explanation, fact, recommendation, practical_tip]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: tech_001
+        title: AI tools for productivity
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_002
+        title: Smart home device basics
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_003
+        title: Mobile app security tips
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_004
+        title: Cloud storage comparison
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_005
+        title: Password manager benefits
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_006
+        title: VPN basics explained
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_007
+        title: Smartphone battery optimization
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_008
+        title: Computer shortcut keys collection
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_009
+        title: Online meeting etiquette tips
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_010
+        title: File organization system
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_011
+        title: Browser extension safety tips
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_012
+        title: Two-factor authentication guide
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_013
+        title: Data backup basics
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_014
+        title: Software update importance
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: tech_015
+        title: Digital file naming conventions
+        category: technology
+        age_range: [18, 65]
+        evergreen: true
+
+  career_education:
+    brand: smart_career
+    age_range: [18, 65]
+    formats: [book_lesson, practical_tip, educational_explanation, checklist]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: career_001
+        title: Resume writing best practices
+        category: career_education
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: career_002
+        title: Interview preparation checklist
+        category: career_education
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: career_003
+        title: Professional communication skills
+        category: career_education
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: career_004
+        title: LinkedIn profile optimization
+        category: career_education
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: career_005
+        title: Salary negotiation basics
+        category: career_education
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: career_006
+        title: Career transition planning
+        category: career_education
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: career_007
+        title: Remote work productivity tips
+        category: career_education
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: career_008
+        title: Professional networking fundamentals
+        category: career_education
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: career_009
+        title: Workplace conflict resolution
+        category: career_education
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: career_010
+        title: Time management for professionals
+        category: career_education
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: career_011
+        title: Skill development roadmap
+        category: career_education
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: career_012
+        title: Job search strategy guide
+        category: career_education
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: career_013
+        title: Professional email writing tips
+        category: career_education
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: career_014
+        title: Performance review preparation
+        category: career_education
+        age_range: [22, 65]
+        evergreen: true
+      - topic_id: career_015
+        title: Career goal setting framework
+        category: career_education
+        age_range: [18, 65]
+        evergreen: true
+
+  book_lessons:
+    brand: smart_defense
+    age_range: [20, 65]
+    formats: [book_lesson, educational_explanation, practical_tip]
+    review_required: true
+    source_required: true
+    topics:
+      - topic_id: book_001
+        title: Negotiation principles from classic texts
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_002
+        title: Decision-making frameworks from books
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_003
+        title: Consumer rights historical perspective
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_004
+        title: Business ethics lessons
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_005
+        title: Personal finance principles
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_006
+        title: Leadership lessons from literature
+        category: book_based_knowledge
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: book_007
+        title: Critical thinking book lessons
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_008
+        title: Communication skills from books
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_009
+        title: Problem-solving frameworks
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_010
+        title: Psychology basics from texts
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_011
+        title: Economics concepts simplified
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_012
+        title: Philosophy practical applications
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_013
+        title: History lessons for modern life
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_014
+        title: Writing skills improvement tips
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: book_015
+        title: Research methods basics
+        category: book_based_knowledge
+        age_range: [20, 65]
+        evergreen: true
+
+  digital_safety:
+    brand: smart_defense
+    age_range: [20, 65]
+    formats: [scam_warning, checklist, practical_tip, educational_explanation]
+    review_required: true
+    source_required: true
+    topics:
+      - topic_id: ds_001
+        title: Strong password creation guide
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_002
+        title: Two-factor authentication setup
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_003
+        title: Safe browsing habits
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_004
+        title: Public Wi-Fi security risks
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_005
+        title: Mobile app permission review
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_006
+        title: Social media privacy settings
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_007
+        title: Phishing link recognition
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_008
+        title: Secure file sharing practices
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_009
+        title: Device locking basics
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_010
+        title: Online account recovery preparation
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_011
+        title: Password manager selection tips
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_012
+        title: Software update security importance
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_013
+        title: Online shopping security checklist
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_014
+        title: Email attachment safety rules
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: ds_015
+        title: Digital footprint awareness
+        category: digital_safety
+        age_range: [20, 65]
+        evergreen: true
+
+  consumer_protection:
+    brand: smart_defense
+    age_range: [20, 65]
+    formats: [scam_warning, checklist, practical_tip, fact]
+    review_required: true
+    source_required: true
+    topics:
+      - topic_id: cp_001
+        title: Return policy rights overview
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_002
+        title: Warranty basics explained
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_003
+        title: False advertising recognition
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_004
+        title: Refund request process guide
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_005
+        title: Product safety recall awareness
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_006
+        title: Contract reading basics
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_007
+        title: Service complaint filing steps
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_008
+        title: Price comparison tips
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_009
+        title: Subscription cancellation rights
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_010
+        title: Receipt and record keeping
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_011
+        title: Consumer dispute resolution
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_012
+        title: Online purchase protection
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_013
+        title: Gift card consumer rights
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_014
+        title: Extended warranty evaluation
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: cp_015
+        title: Customer service escalation tips
+        category: consumer_protection
+        age_range: [20, 65]
+        evergreen: true
+
+  practical_decision_making:
+    brand: smart_career
+    age_range: [20, 65]
+    formats: [checklist, comparison, practical_tip, question]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: pdm_001
+        title: Major purchase decision framework
+        category: practical_decision_making
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: pdm_002
+        title: Career change decision checklist
+        category: practical_decision_making
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: pdm_003
+        title: Investment decision basics
+        category: practical_decision_making
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: pdm_004
+        title: Relocation decision factors
+        category: practical_decision_making
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: pdm_005
+        title: Education path selection guide
+        category: practical_decision_making
+        age_range: [18, 40]
+        evergreen: true
+      - topic_id: pdm_006
+        title: Insurance coverage comparison
+        category: practical_decision_making
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: pdm_007
+        title: Service provider selection tips
+        category: practical_decision_making
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: pdm_008
+        title: Big purchase timing guide
+        category: practical_decision_making
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: pdm_009
+        title: Risk assessment basics
+        category: practical_decision_making
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: pdm_010
+        title: Decision fatigue management
+        category: practical_decision_making
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: pdm_011
+        title: Priority setting framework
+        category: practical_decision_making
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: pdm_012
+        title: Option comparison matrix
+        category: practical_decision_making
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: pdm_013
+        title: Short-term vs long-term decisions
+        category: practical_decision_making
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: pdm_014
+        title: Group decision-making tips
+        category: practical_decision_making
+        age_range: [20, 65]
+        evergreen: true
+      - topic_id: pdm_015
+        title: Reversible vs irreversible decisions
+        category: practical_decision_making
+        age_range: [20, 65]
+        evergreen: true
+
+  nostalgia:
+    brand: curious_world
+    age_range: [25, 65]
+    formats: [nostalgia, question, fact, recommendation]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: nost_001
+        title: Childhood television shows memories
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_002
+        title: Retro technology nostalgia
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_003
+        title: Old neighborhood memories question
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_004
+        title: Classic toys and games
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_005
+        title: Retro fashion trends
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_006
+        title: Childhood favorite foods
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_007
+        title: Old cartoons memories
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_008
+        title: Retro music nostalgia
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_009
+        title: Childhood books and stories
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_010
+        title: Old technology that still works
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_011
+        title: Family traditions memories
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_012
+        title: Childhood places revisited
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_013
+        title: Retro movies worth rewatching
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_014
+        title: Childhood hobbies revisited
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+      - topic_id: nost_015
+        title: Old photographs stories
+        category: nostalgia
+        age_range: [25, 65]
+        evergreen: true
+
+  geography_culture:
+    brand: curious_world
+    age_range: [16, 65]
+    formats: [fact, educational_explanation, recommendation, trivia]
+    review_required: false
+    source_required: true
+    topics:
+      - topic_id: geo_001
+        title: World landmarks facts
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_002
+        title: Country cultural traditions
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_003
+        title: World cuisine overview
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_004
+        title: Natural wonders of the world
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_005
+        title: World languages facts
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_006
+        title: Historical trade routes
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_007
+        title: World capitals quiz
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_008
+        title: Cultural festivals overview
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_009
+        title: World geography quiz
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_010
+        title: Traditional clothing by region
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_011
+        title: World heritage sites
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_012
+        title: Cultural etiquette tips
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_013
+        title: World rivers and mountains
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_014
+        title: Traditional music by region
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: geo_015
+        title: World customs and traditions
+        category: geography_culture
+        age_range: [16, 65]
+        evergreen: true
+
+  animals_nature:
+    brand: curious_world
+    age_range: [10, 65]
+    formats: [fact, educational_explanation, recommendation, trivia]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: animal_001
+        title: Endangered species facts
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_002
+        title: Animal adaptation examples
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_003
+        title: Pet care basics
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_004
+        title: Wildlife conservation overview
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_005
+        title: Ocean animals facts
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_006
+        title: Bird watching basics
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_007
+        title: Insect world facts
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_008
+        title: Animal migration patterns
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_009
+        title: Pet adoption guide
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_010
+        title: Nature photography tips
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_011
+        title: Forest ecosystem basics
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_012
+        title: Animal communication methods
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_013
+        title: Plant identification basics
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_014
+        title: Wildlife photography ethics
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+      - topic_id: animal_015
+        title: Animal habitat preservation
+        category: animals_nature
+        age_range: [10, 65]
+        evergreen: true
+
+  food_culture:
+    brand: style_living
+    age_range: [18, 65]
+    formats: [recommendation, question, fact, practical_tip]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: food_001
+        title: World cuisine recommendations
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_002
+        title: Cooking technique basics
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_003
+        title: Healthy eating tips
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_004
+        title: Food storage guide
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_005
+        title: Spice pairing basics
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_006
+        title: Traditional recipes overview
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_007
+        title: Kitchen tool essentials
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_008
+        title: Meal planning basics
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_009
+        title: Food safety basics
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_010
+        title: World street food overview
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_011
+        title: Baking basics for beginners
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_012
+        title: Seasonal ingredients guide
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_013
+        title: Food pairing recommendations
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_014
+        title: Kitchen organization for cooking
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: food_015
+        title: World food culture facts
+        category: food_culture
+        age_range: [18, 65]
+        evergreen: true
+
+  sports_recreation:
+    brand: curious_world
+    age_range: [13, 65]
+    formats: [fact, question, recommendation, trivia]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: sport_001
+        title: Olympic sports overview
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_002
+        title: Exercise benefits facts
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_003
+        title: Team sports rules basics
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_004
+        title: Outdoor recreation ideas
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_005
+        title: Sports history facts
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_006
+        title: Fitness routine basics
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_007
+        title: World sports events calendar
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_008
+        title: Sports equipment basics
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_009
+        title: Sports trivia questions
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_010
+        title: Home workout ideas
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_011
+        title: Sports strategy basics
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_012
+        title: Adventure sports overview
+        category: sports_recreation
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: sport_013
+        title: Sports nutrition basics
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_014
+        title: Team building through sports
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+      - topic_id: sport_015
+        title: Sports records and milestones
+        category: sports_recreation
+        age_range: [13, 65]
+        evergreen: true
+
+  human_behavior:
+    brand: curious_world
+    age_range: [18, 65]
+    formats: [educational_explanation, question, fact, practical_tip]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: hb_001
+        title: Habit formation basics
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_002
+        title: Decision psychology basics
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_003
+        title: Communication style differences
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_004
+        title: Motivation techniques overview
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_005
+        title: Stress management basics
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_006
+        title: Sleep habits importance
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_007
+        title: Memory improvement tips
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_008
+        title: Focus and concentration basics
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_009
+        title: Social interaction psychology
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_010
+        title: Emotional intelligence basics
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_011
+        title: Goal setting psychology
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_012
+        title: Behavior change framework
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_013
+        title: Productivity habits overview
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_014
+        title: Learning style differences
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hb_015
+        title: Relationship communication tips
+        category: human_behavior
+        age_range: [18, 65]
+        evergreen: true
+
+  communication_society:
+    brand: curious_world
+    age_range: [18, 65]
+    formats: [question, educational_explanation, practical_tip, fact]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: cs_001
+        title: Active listening techniques
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_002
+        title: Public speaking basics
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_003
+        title: Nonverbal communication basics
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_004
+        title: Conflict resolution communication
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_005
+        title: Digital communication etiquette
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_006
+        title: Cross-cultural communication tips
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_007
+        title: Negotiation communication skills
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_008
+        title: Feedback giving and receiving
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_009
+        title: Conversation starter questions
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_010
+        title: Writing communication basics
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_011
+        title: Group discussion facilitation
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_012
+        title: Persuasive communication basics
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_013
+        title: Empathy in communication
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_014
+        title: Communication barriers overview
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: cs_015
+        title: Social etiquette basics
+        category: communication_society
+        age_range: [18, 65]
+        evergreen: true
+
+  curiosity:
+    brand: curious_world
+    age_range: [16, 65]
+    formats: [fact, trivia, question, educational_explanation]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: cur_001
+        title: Why the sky is blue explained
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_002
+        title: How birds navigate
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_003
+        title: Why leaves change color
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_004
+        title: How clouds form
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_005
+        title: Why animals hibernate
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_006
+        title: How the internet works simply
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_007
+        title: Why we dream
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_008
+        title: How magnets work
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_009
+        title: Why plants need sunlight
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_010
+        title: How vaccines work simply
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_011
+        title: Why the moon changes shape
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_012
+        title: How bees make honey
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_013
+        title: Why stars twinkle
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_014
+        title: How rain forms
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+      - topic_id: cur_015
+        title: Why cats purr
+        category: curiosity
+        age_range: [16, 65]
+        evergreen: true
+
+  future_trends:
+    brand: smart_career
+    age_range: [18, 65]
+    formats: [educational_explanation, question, fact, recommendation]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: ft_001
+        title: Remote work future trends
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_002
+        title: AI impact on jobs discussion
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_003
+        title: Electric vehicle adoption trends
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_004
+        title: Renewable energy future outlook
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_005
+        title: Space exploration future plans
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_006
+        title: Smart city concepts explained
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_007
+        title: Digital currency basics
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_008
+        title: Future of education trends
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_009
+        title: Healthcare technology trends
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_010
+        title: Sustainable living future
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_011
+        title: Automation impact discussion
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_012
+        title: Future transportation concepts
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_013
+        title: Climate technology overview
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_014
+        title: Future work skills needed
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: ft_015
+        title: Urban planning future trends
+        category: future_trends
+        age_range: [18, 65]
+        evergreen: true
+
+  creativity_hobbies:
+    brand: style_living
+    age_range: [18, 65]
+    formats: [recommendation, question, practical_tip, fact]
+    review_required: false
+    source_required: false
+    topics:
+      - topic_id: hobby_001
+        title: Creative hobby ideas for adults
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_002
+        title: Drawing basics for beginners
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_003
+        title: Writing as a hobby guide
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_004
+        title: Photography hobby basics
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_005
+        title: Music learning as adult
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_006
+        title: Craft project ideas
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_007
+        title: Gardening hobby basics
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_008
+        title: Cooking as creative outlet
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_009
+        title: DIY home project ideas
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_010
+        title: Art appreciation basics
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_011
+        title: Creative writing prompts
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_012
+        title: Pottery hobby basics
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_013
+        title: Knitting and crochet basics
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_014
+        title: Painting hobby for beginners
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true
+      - topic_id: hobby_015
+        title: Collecting as a hobby
+        category: creativity_hobbies
+        age_range: [18, 65]
+        evergreen: true

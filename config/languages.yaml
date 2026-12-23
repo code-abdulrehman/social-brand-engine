@@ -1,0 +1,44 @@
+supported_languages:
+  - code: en
+    name: English
+    direction: ltr
+    font: Noto Sans
+  - code: es
+    name: Spanish
+    direction: ltr
+    font: Noto Sans
+  - code: ar
+    name: Arabic
+    direction: rtl
+    font: Noto Sans Arabic
+  - code: ur
+    name: Urdu
+    direction: rtl
+    font: Noto Nastaliq Urdu
+  - code: fr
+    name: French
+    direction: ltr
+    font: Noto Sans
+  - code: de
+    name: German
+    direction: ltr
+    font: Noto Sans
+  - code: pt
+    name: Portuguese
+    direction: ltr
+    font: Noto Sans
+  - code: hi
+    name: Hindi
+    direction: ltr
+    font: Noto Sans Devanagari
+  - code: tr
+    name: Turkish
+    direction: ltr
+    font: Noto Sans
+  - code: id
+    name: Indonesian
+    direction: ltr
+    font: Noto Sans
+
+default_font: Noto Sans
+shaping_engine: libraqm

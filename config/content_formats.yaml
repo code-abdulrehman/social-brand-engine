@@ -1,0 +1,83 @@
+formats:
+  - id: fact
+    name: Interesting Fact
+    description: A verified, curious fact presented simply.
+    media_required: true
+    review_required: false
+  - id: question
+    name: Open Question
+    description: A discussion question that invites replies.
+    media_required: false
+    review_required: false
+  - id: recommendation
+    name: Recommendation
+    description: A product, book, movie, or tool recommendation.
+    media_required: true
+    review_required: false
+  - id: experience_sharing
+    name: Experience Sharing
+    description: A question asking followers to share personal experiences.
+    media_required: false
+    review_required: false
+  - id: knowledge_sharing
+    name: Knowledge Sharing
+    description: A question asking followers to share knowledge.
+    media_required: false
+    review_required: false
+  - id: puzzle
+    name: Original Puzzle
+    description: A logic or visual puzzle with a verified answer.
+    media_required: true
+    review_required: true
+  - id: visual_challenge
+    name: Visual Challenge
+    description: An observation or spot-the-difference style challenge.
+    media_required: true
+    review_required: true
+  - id: comparison
+    name: Comparison
+    description: A side-by-side comparison graphic.
+    media_required: true
+    review_required: false
+  - id: checklist
+    name: Checklist
+    description: A practical step-by-step checklist.
+    media_required: true
+    review_required: false
+  - id: practical_tip
+    name: Practical Tip
+    description: A short, actionable tip.
+    media_required: false
+    review_required: false
+  - id: book_lesson
+    name: Book Lesson
+    description: An original lesson derived from an approved book.
+    media_required: true
+    review_required: true
+  - id: educational_explanation
+    name: Educational Explanation
+    description: A simple explanation of a concept.
+    media_required: true
+    review_required: false
+  - id: scam_warning
+    name: Scam Prevention Warning
+    description: A warning about a common scam with protection tips.
+    media_required: true
+    review_required: true
+  - id: trivia
+    name: Original Trivia
+    description: A verified trivia question with answer.
+    media_required: false
+    review_required: false
+  - id: nostalgia
+    name: Nostalgia Post
+    description: A nostalgic topic inviting memories.
+    media_required: true
+    review_required: false
+  - id: news_explainer
+    name: Verified News Explainer
+    description: An original summary of a verified news event.
+    media_required: true
+    review_required: true
+
+default_format: question

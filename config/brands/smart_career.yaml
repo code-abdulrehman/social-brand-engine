@@ -1,0 +1,83 @@
+id: smart_career
+name: Smart Career
+enabled: true
+
+description: >
+  Business, AI tools, technology, career
+  skills, productivity, education and
+  professional communication.
+
+audience:
+  age_min: 18
+  age_max: 65
+  genders: all
+  countries:
+    - US
+    - GB
+    - CA
+    - AU
+    - IN
+  interests:
+    - business
+    - career_education
+    - technology
+    - practical_decision_making
+    - future_trends
+
+languages:
+  primary: en
+  available:
+    - en
+    - es
+    - fr
+    - de
+
+branding:
+  logo: assets/logos/smart_career.png
+  primary_color: "#1B4F72"
+  secondary_color: "#2E86C1"
+  font: Noto Sans
+  logo_position: top_left
+  logo_enabled: true
+  call_to_action: Build your career smarter
+
+content:
+  ideas_per_day: 2
+  topic_groups:
+    - business_mistakes
+    - career_education
+    - technology
+    - practical_decision_making
+    - future_trends
+
+  formats:
+    - practical_tip
+    - checklist
+    - educational_explanation
+    - book_lesson
+
+  sources:
+    - approved_books
+    - original_ideas
+
+schedule:
+  timezone: America/New_York
+  preferred_times:
+    - "08:00"
+    - "16:00"
+
+destinations:
+  - account_ref: sc_facebook_01
+    languages: [en]
+    enabled: true
+
+  - account_ref: sc_linkedin_01
+    languages: [en]
+    enabled: true
+
+rules:
+  medical_content: false
+  religious_content: false
+  misleading_claims: false
+  source_required_for_facts: false
+  manual_review_for_sensitive_topics: false

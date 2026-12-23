@@ -1,0 +1,39 @@
+app:
+  name: Social Brand Engine
+  timezone: UTC
+  mode: review
+
+automation:
+  enabled: true
+  worker_concurrency: 1
+  queue_interval_seconds: 30
+  content_buffer_days: 7
+  max_retries: 3
+  pause_on_auth_error: true
+  prevent_duplicates: true
+
+ai:
+  provider: openrouter
+  monthly_budget_usd: 4
+  free_first: true
+  paid_fallback_enabled: false
+  daily_request_budget: 35
+
+publishing:
+  enabled: true
+  require_initial_approval: true
+  manual_fallback: true
+
+storage:
+  database: /data/app.db
+  generated_media: /data/generated
+  published_media_retention_days: 30
+  backup_enabled: true
+
+notifications:
+  discord_enabled: true
+  daily_summary: true
+  authentication_errors: true
+  publishing_errors: true
+  budget_alerts: true
+  manual_action_required: true

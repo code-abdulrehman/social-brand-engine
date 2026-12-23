@@ -1,0 +1,34 @@
+sources:
+  - id: ftc_consumer_advice
+    type: website
+    url: https://consumer.ftc.gov/
+    enabled: true
+    usage: factual_reference
+    attribution_required: true
+    commercial_use_verified: true
+
+  - id: approved_books
+    type: local_directory
+    path: assets/books/
+    enabled: true
+    license_verification_required: true
+    usage: educational_reference
+
+  - id: gdelt
+    type: news_discovery
+    enabled: false
+    usage: topic_discovery_only
+    attribution_required: true
+
+  - id: openverse
+    type: media_search
+    enabled: true
+    commercial_use_required: true
+    license_verification_required: true
+    usage: image_discovery_only
+
+  - id: original_ideas
+    type: internal
+    enabled: true
+    usage: content_generation
+    attribution_required: false

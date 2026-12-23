@@ -1,0 +1,94 @@
+platforms:
+  - id: facebook
+    name: Facebook
+    type: page_based
+    oauth_provider: meta
+    supports_image: true
+    supports_video: true
+    supports_text: true
+    max_text_length: 63206
+    recommended_image_sizes:
+      - [1080, 1080]
+      - [1080, 1350]
+      - [1920, 1080]
+    default_mode: automatic
+  - id: instagram
+    name: Instagram
+    type: professional_account
+    oauth_provider: meta
+    supports_image: true
+    supports_video: true
+    supports_text: true
+    max_text_length: 2200
+    recommended_image_sizes:
+      - [1080, 1080]
+      - [1080, 1350]
+      - [1080, 1920]
+    default_mode: automatic
+  - id: threads
+    name: Threads
+    type: profile_based
+    oauth_provider: meta
+    supports_image: true
+    supports_video: false
+    supports_text: true
+    max_text_length: 500
+    recommended_image_sizes:
+      - [1080, 1080]
+    default_mode: manual
+  - id: youtube
+    name: YouTube
+    type: channel_based
+    oauth_provider: google
+    supports_image: false
+    supports_video: true
+    supports_text: true
+    max_text_length: 5000
+    recommended_image_sizes:
+      - [1920, 1080]
+    default_mode: manual
+  - id: linkedin
+    name: LinkedIn
+    type: member_or_organization
+    oauth_provider: linkedin
+    supports_image: true
+    supports_video: true
+    supports_text: true
+    max_text_length: 3000
+    recommended_image_sizes:
+      - [1200, 628]
+      - [1080, 1080]
+    default_mode: automatic
+  - id: pinterest
+    name: Pinterest
+    type: board_based
+    oauth_provider: pinterest
+    supports_image: true
+    supports_video: true
+    supports_text: true
+    max_text_length: 500
+    recommended_image_sizes:
+      - [1000, 1500]
+      - [1080, 1920]
+    default_mode: automatic
+  - id: tiktok
+    name: TikTok
+    type: account_based
+    oauth_provider: tiktok
+    supports_image: false
+    supports_video: true
+    supports_text: true
+    max_text_length: 2200
+    recommended_image_sizes:
+      - [1080, 1920]
+    default_mode: manual
+  - id: manual
+    name: Manual Publishing
+    type: manual
+    oauth_provider: none
+    supports_image: true
+    supports_video: true
+    supports_text: true
+    max_text_length: 10000
+    recommended_image_sizes: []
+    default_mode: manual
