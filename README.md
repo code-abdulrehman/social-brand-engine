@@ -34,6 +34,24 @@ Open http://localhost:8000 and log in with admin credentials from `.env`.
 
 ## Manual Installation (Without Docker)
 
+### 0. Create and activate virtual environment (optional but recommended)
+
+```bash
+python3 -m venv .venv
+
+# macOS / Linux:
+source .venv/bin/activate
+
+# Windows:
+.venv\Scripts\activate
+```
+
+To deactivate later:
+
+```bash
+deactivate
+```
+
 ### 1. Install Python dependencies
 
 ```bash
