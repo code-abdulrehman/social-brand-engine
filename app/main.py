@@ -22,7 +22,6 @@ from fastapi import (
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from passlib.context import CryptContext
 from pydantic import BaseModel, Field
 
 from app.database import get_db, init_db, seed_topics
@@ -30,8 +29,6 @@ from app.worker import worker, WorkerState
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 app_state: Dict[str, Any] = {}
 
@@ -151,18 +148,13 @@ import hashlib
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    if hashed_password.startswith("bcrypt$"):
-        return pwd_context.verify(plain_password, hashed_password)
     if hashed_password.startswith("sha256$"):
         return hashlib.sha256(plain_password.encode()).hexdigest() == hashed_password[7:]
     return hashlib.sha256(plain_password.encode()).hexdigest() == hashed_password
 
 
 def get_password_hash(password: str) -> str:
-    try:
-        return pwd_context.hash(password)
-    except Exception:
-        return "sha256$" + hashlib.sha256(password.encode()).hexdigest()
+    return "sha256$" + hashlib.sha256(password.encode()).hexdigest()
 
 
 def create_session_token() -> str:
