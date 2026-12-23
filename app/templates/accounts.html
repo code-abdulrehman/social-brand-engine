@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accounts - {{ app_name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Noto Sans', sans-serif; }</style>
+</head>
+<body class="bg-gray-50">
+    <nav class="bg-white shadow border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16 items-center">
+                <a href="/" class="font-bold text-xl text-gray-800">{{ app_name }}</a>
+                <div class="flex gap-4">
+                    <a href="/brands" class="text-sm text-gray-600 hover:text-blue-600">Brands</a>
+                    <a href="/planner" class="text-sm text-gray-600 hover:text-blue-600">Planner</a>
+                    <a href="/queue" class="text-sm text-gray-600 hover:text-blue-600">Queue</a>
+                    <a href="/settings" class="text-sm text-gray-600 hover:text-blue-600">Settings</a>
+                    <a href="/logout" class="text-sm text-red-600">Logout</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 py-6">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">Connected Accounts</h1>
+
+        <div class="bg-white rounded shadow border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h2 class="font-bold text-gray-800">Social Accounts</h2>
+                <button class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">Connect Account</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-sm font-semibold text-gray-600">Platform</th>
+                            <th class="px-6 py-3 text-sm font-semibold text-gray-600">Account</th>
+                            <th class="px-6 py-3 text-sm font-semibold text-gray-600">Brand</th>
+                            <th class="px-6 py-3 text-sm font-semibold text-gray-600">Status</th>
+                            <th class="px-6 py-3 text-sm font-semibold text-gray-600">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <tr>
+                            <td class="px-6 py-4">Facebook</td>
+                            <td class="px-6 py-4">sd_facebook_01</td>
+                            <td class="px-6 py-4">Smart Defense</td>
+                            <td class="px-6 py-4"><span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs">Connected</span></td>
+                            <td class="px-6 py-4"><button class="text-sm text-red-600 hover:text-red-800">Disconnect</button></td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4">Instagram</td>
+                            <td class="px-6 py-4">sd_instagram_01</td>
+                            <td class="px-6 py-4">Smart Defense</td>
+                            <td class="px-6 py-4"><span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs">Connected</span></td>
+                            <td class="px-6 py-4"><button class="text-sm text-red-600 hover:text-red-800">Disconnect</button></td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4">TikTok</td>
+                            <td class="px-6 py-4">sd_tiktok_01</td>
+                            <td class="px-6 py-4">Smart Defense</td>
+                            <td class="px-6 py-4"><span class="px-2 py-1 bg-orange-100 text-orange-700 rounded-full text-xs">Manual</span></td>
+                            <td class="px-6 py-4"><button class="text-sm text-red-600 hover:text-red-800">Disconnect</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

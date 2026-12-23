@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Queue - {{ app_name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Noto Sans', sans-serif; }</style>
+</head>
+<body class="bg-gray-50">
+    <nav class="bg-white shadow border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16 items-center">
+                <a href="/" class="font-bold text-xl text-gray-800">{{ app_name }}</a>
+                <div class="flex gap-4">
+                    <a href="/brands" class="text-sm text-gray-600 hover:text-blue-600">Brands</a>
+                    <a href="/accounts" class="text-sm text-gray-600 hover:text-blue-600">Accounts</a>
+                    <a href="/planner" class="text-sm text-gray-600 hover:text-blue-600">Planner</a>
+                    <a href="/queue" class="text-sm text-blue-600 font-semibold">Queue</a>
+                    <a href="/settings" class="text-sm text-gray-600 hover:text-blue-600">Settings</a>
+                    <a href="/logout" class="text-sm text-red-600">Logout</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 py-6">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">Publishing Queue</h1>
+
+        <!-- Filters -->
+        <div class="bg-white rounded shadow border border-gray-200 p-6 mb-6">
+            <h2 class="font-bold text-gray-800 mb-4">Filters</h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Brand</label>
+                    <select id="filter-brand" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">All Brands</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Platform</label>
+                    <select id="filter-platform" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">All Platforms</option>
+                        <option value="facebook">Facebook</option>
+                        <option value="instagram">Instagram</option>
+                        <option value="threads">Threads</option>
+                        <option value="youtube">YouTube</option>
+                        <option value="linkedin">LinkedIn</option>
+                        <option value="pinterest">Pinterest</option>
+                        <option value="tiktok">TikTok</option>
+                        <option value="manual">Manual</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                    <select id="filter-state" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">All Statuses</option>
+                        <option value="generated">Generated</option>
+                        <option value="ready_to_publish">Ready to Publish</option>
+                        <option value="scheduled">Scheduled</option>
+                        <option value="authentication_required">Authentication Required</option>
+                        <option value="manual_publishing_required">Manual Publishing Required</option>
+                        <option value="failed">Failed</option>
+                        <option value="retry_scheduled">Retry Scheduled</option>
+                        <option value="published_automatically">Published Automatically</option>
+                        <option value="published_manually">Published Manually</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                    <input type="date" id="filter-date" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+            </div>
+            <div class="mt-4 flex gap-2">
+                <button onclick="loadJobs()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">Apply Filters</button>
+                <button onclick="clearFilters()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm">Clear</button>
+            </div>
+        </div>
+
+        <!-- Jobs Table -->
+        <div class="bg-white rounded shadow border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h2 class="font-bold text-gray-800">Jobs</h2>
+                <div class="flex gap-2">
+                    <button onclick="loadJobs()" class="px-3 py-1 text-sm text-blue-600 hover:text-blue-800">Refresh</button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm" id="jobs-table">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 font-semibold text-gray-600">Brand</th>
+                            <th class="px-6 py-3 font-semibold text-gray-600">Platform</th>
+                            <th class="px-6 py-3 font-semibold text-gray-600">Account</th>
+                            <th class="px-6 py-3 font-semibold text-gray-600">Language</th>
+                            <th class="px-6 py-3 font-semibold text-gray-600">Content</th>
+                            <th class="px-6 py-3 font-semibold text-gray-600">Status</th>
+                            <th class="px-6 py-3 font-semibold text-gray-600">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="jobs-table-body">
+                        <!-- Jobs loaded via HTMX -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Preview Modal -->
+        <div id="preview-modal" class="fixed inset-0 z-50 hidden">
+            <div class="fixed inset-0 bg-black bg-opacity-50" onclick="closePreview()"></div>
+            <div class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-lg shadow-2xl w-full max-w-2xl p-6 max-h-[80vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-bold text-gray-800">Preview Content</h3>
+                    <button onclick="closePreview()" class="text-gray-500 hover:text-gray-800 text-2xl">✕</button>
+                </div>
+                <div id="preview-content" class="space-y-4">
+                    <!-- Content injected via JS -->
+                </div>
+                <div class="mt-6 flex gap-3">
+                    <button onclick="copyCaption()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">Copy Caption</button>
+                    <button onclick="downloadMedia()" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm">Download Media</button>
+                    <button onclick="downloadPackage()" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 text-sm">Download Package</button>
+                    <button onclick="closePreview()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentJobId = null;
+        let currentJobData = null;
+
+        async function loadJobs() {
+            const brand = document.getElementById('filter-brand').value;
+            const platform = document.getElementById('filter-platform').value;
+            const state = document.getElementById('filter-state').value;
+            const date = document.getElementById('filter-date').value;
+            const lang = document.getElementById('filter-lang').value;
+
+            const params = new URLSearchParams();
+            if (brand) params.append('brand_id', brand);
+            if (platform) params.append('platform', platform);
+            if (state) params.append('state', state);
+            if (date) params.append('date', date);
+            if (lang) params.append('language_code', lang);
+
+            const response = await fetch(`/api/queue?${params}`);
+            const data = await response.json();
+            renderJobs(data.jobs || []);
+            populateBrands(data.jobs || []);
+        }
+
+        function renderJobs(jobs) {
+            const tbody = document.getElementById('jobs-table-body');
+            tbody.innerHTML = '';
+
+            const statusColors = {
+                'generated': 'bg-blue-100 text-blue-700',
+                'ready_to_publish': 'bg-blue-100 text-blue-700',
+                'scheduled': 'bg-yellow-100 text-yellow-700',
+                'authentication_required': 'bg-orange-100 text-orange-700',
+                'manual_publishing_required': 'bg-orange-100 text-orange-700',
+                'failed': 'bg-red-100 text-red-700',
+                'retry_scheduled': 'bg-yellow-100 text-yellow-700',
+                'published_automatically': 'bg-green-100 text-green-700',
+                'published_manually': 'bg-green-100 text-green-700',
+                'cancelled': 'bg-gray-100 text-gray-700',
+            };
+
+            jobs.forEach(job => {
+                const colorClass = statusColors[job.state] || 'bg-gray-100 text-gray-700';
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-200 hover:bg-gray-50';
+                row.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-gray-800">${job.brand_name || job.brand_id}</td>
+                    <td class="px-6 py-4">${job.platform}</td>
+                    <td class="px-6 py-4">${job.account_username || job.account_id}</td>
+                    <td class="px-6 py-4">${job.language_code}</td>
+                    <td class="px-6 py-4 max-w-xs truncate" title="${job.caption || job.headline || ''}">${job.caption || job.headline || 'No content'}</td>
+                    <td class="px-6 py-4"><span class="px-2 py-1 rounded-full text-xs font-semibold ${colorClass}">${job.state.replace(/_/g, ' ')}</span></td>
+                    <td class="px-6 py-4">
+                        <div class="flex flex-wrap gap-1">
+                            <button onclick="previewJob('${job.id}')" class="px-2 py-1 text-xs bg-blue-50 text-blue-600 rounded hover:bg-blue-100" title="Preview">Preview</button>
+                            <button onclick="copyCaption('${job.id}')" class="px-2 py-1 text-xs bg-green-50 text-green-600 rounded hover:bg-green-100" title="Copy Caption">Copy</button>
+                            <button onclick="downloadMedia('${job.id}')" class="px-2 py-1 text-xs bg-purple-50 text-purple-600 rounded hover:bg-purple-100" title="Download Media">Media</button>
+                            ${job.state === 'authentication_required' || job.state === 'failed' || job.state === 'retry_scheduled'
+                                ? `<button onclick="retryJob('${job.id}')" class="px-2 py-1 text-xs bg-blue-50 text-blue-600 rounded hover:bg-blue-100" title="Retry">Retry</button>`
+                                : ''
+                            }
+                            ${job.state === 'manual_publishing_required' || job.state === 'failed'
+                                ? `<button onclick="markManual('${job.id}')" class="px-2 py-1 text-xs bg-orange-50 text-orange-600 rounded hover:bg-orange-100" title="Mark Manual">Manual</button>`
+                                : ''
+                            }
+                            <button onclick="rescheduleJob('${job.id}')" class="px-2 py-1 text-xs bg-yellow-50 text-yellow-600 rounded hover:bg-yellow-100" title="Reschedule">Reschedule</button>
+                            <button onclick="cancelJob('${job.id}')" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100" title="Cancel">Cancel</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function populateBrands(jobs) {
+            const select = document.getElementById('filter-brand');
+            const brands = [...new Set(jobs.map(j => j.brand_name).filter(Boolean))];
+            brands.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b;
+                opt.textContent = b;
+                select.appendChild(opt);
+            });
+        }
+
+        function clearFilters() {
+            document.getElementById('filter-brand').value = '';
+            document.getElementById('filter-platform').value = '';
+            document.getElementById('filter-state').value = '';
+            document.getElementById('filter-date').value = '';
+            document.getElementById('filter-lang').value = '';
+            loadJobs();
+        }
+
+        async function previewJob(jobId) {
+            const response = await fetch(`/api/queue/${jobId}/preview`);
+            const job = await response.json();
+            currentJobId = jobId;
+            currentJobData = job;
+
+            const content = document.getElementById('preview-content');
+            content.innerHTML = `
+                <div class="p-4 bg-gray-50 rounded border border-gray-200">
+                    <h4 class="font-bold text-gray-800">${job.headline || 'No headline'}</h4>
+                    <p class="text-gray-700 mt-2">${job.body_text || job.caption || 'No body text'}</p>
+                    ${job.hook ? `<p class="text-sm text-gray-500 mt-2"><em>Hook: ${job.hook}</em></p>` : ''}
+                    ${job.source_references ? `<p class="text-sm text-gray-500 mt-2"><strong>Sources:</strong> ${job.source_references}</p>` : ''}
+                </div>
+                ${job.media_path ? `<img src="/api/queue/${jobId}/download-media" class="mt-4 max-h-64 rounded border border-gray-200" alt="Preview">` : ''}
+            `;
+
+            document.getElementById('preview-modal').classList.remove('hidden');
+        }
+
+        function closePreview() {
+            document.getElementById('preview-modal').classList.add('hidden');
+            currentJobId = null;
+            currentJobData = null;
+        }
+
+        async function copyCaption(jobId = null) {
+            const id = jobId || currentJobId;
+            if (!id) return;
+            const job = currentJobData || await (await fetch(`/api/queue/${id}/preview`)).json();
+            const text = job.caption || job.headline || '';
+            navigator.clipboard.writeText(text);
+            alert('Caption copied to clipboard');
+        }
+
+        function downloadMedia(jobId = null) {
+            const id = jobId || currentJobId;
+            if (!id) return;
+            window.location.href = `/api/queue/${id}/download-media`;
+        }
+
+        function downloadPackage(jobId = null) {
+            const id = jobId || currentJobId;
+            if (!id) return;
+            window.location.href = `/api/queue/${id}/download-package`;
+        }
+
+        async function retryJob(jobId) {
+            if (!confirm('Retry this publishing job?')) return;
+            const response = await fetch(`/api/queue/${jobId}/retry`, { method: 'POST' });
+            if (response.ok) {
+                loadJobs();
+            } else {
+                alert('Failed to retry job');
+            }
+        }
+
+        async function markManual(jobId) {
+            const url = prompt('Enter the published URL (optional):');
+            const formData = new FormData();
+            if (url) formData.append('published_url', url);
+            const response = await fetch(`/api/queue/${jobId}/mark-manual`, { method: 'POST', body: formData });
+            if (response.ok) {
+                loadJobs();
+            } else {
+                alert('Failed to mark as manual');
+            }
+        }
+
+        async function rescheduleJob(jobId) {
+            const date = prompt('Enter new scheduled date/time (YYYY-MM-DDTHH:MM):');
+            if (!date) return;
+            const formData = new FormData();
+            formData.append('scheduled_at', date);
+            const response = await fetch(`/api/queue/${jobId}/reschedule`, { method: 'POST', body: formData });
+            if (response.ok) {
+                loadJobs();
+            } else {
+                alert('Failed to reschedule job');
+            }
+        }
+
+        async function cancelJob(jobId) {
+            if (!confirm('Cancel this publishing job?')) return;
+            const response = await fetch(`/api/queue/${jobId}/cancel`, { method: 'POST' });
+            if (response.ok) {
+                loadJobs();
+            } else {
+                alert('Failed to cancel job');
+            }
+        }
+
+        // Load jobs on page load
+        loadJobs();
+    </script>
+</body>
+</html>

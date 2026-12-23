@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - {{ app_name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Noto Sans', sans-serif; }</style>
+</head>
+<body class="bg-gray-50">
+    <nav class="bg-white shadow border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16 items-center">
+                <a href="/" class="font-bold text-xl text-gray-800">{{ app_name }}</a>
+                <div class="flex gap-4">
+                    <a href="/brands" class="text-sm text-gray-600 hover:text-blue-600">Brands</a>
+                    <a href="/accounts" class="text-sm text-gray-600 hover:text-blue-600">Accounts</a>
+                    <a href="/planner" class="text-sm text-gray-600 hover:text-blue-600">Planner</a>
+                    <a href="/queue" class="text-sm text-gray-600 hover:text-blue-600">Queue</a>
+                    <a href="/logout" class="text-sm text-red-600">Logout</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-3xl mx-auto px-4 py-6">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">Settings</h1>
+
+        <div class="bg-white rounded shadow border border-gray-200 p-6">
+            <h2 class="font-bold text-gray-800 mb-4">Automation</h2>
+            <div class="space-y-3">
+                <label class="flex items-center justify-between">
+                    <span class="text-gray-700">Automation Enabled</span>
+                    <input type="checkbox" checked class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
+                </label>
+                <label class="flex items-center justify-between">
+                    <span class="text-gray-700">Require Initial Approval</span>
+                    <input type="checkbox" checked class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
+                </label>
+                <label class="flex items-center justify-between">
+                    <span class="text-gray-700">Prevent Duplicates</span>
+                    <input type="checkbox" checked class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
+                </label>
+                <label class="flex items-center justify-between">
+                    <span class="text-gray-700">Pause on Auth Error</span>
+                    <input type="checkbox" checked class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
+                </label>
+            </div>
+        </div>
+
+        <div class="bg-white rounded shadow border border-gray-200 p-6 mt-6">
+            <h2 class="font-bold text-gray-800 mb-4">AI & Budget</h2>
+            <div class="space-y-3">
+                <label class="flex items-center justify-between">
+                    <span class="text-gray-700">Paid Fallback</span>
+                    <input type="checkbox" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
+                </label>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Monthly Budget (USD)</label>
+                    <input type="number" value="4" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Daily Request Budget</label>
+                    <input type="number" value="35" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded shadow border border-gray-200 p-6 mt-6">
+            <h2 class="font-bold text-gray-800 mb-4">Discord Notifications</h2>
+            <div class="space-y-3">
+                <label class="flex items-center justify-between">
+                    <span class="text-gray-700">Enabled</span>
+                    <input type="checkbox" checked class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
+                </label>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Webhook URL</label>
+                    <input type="text" placeholder="https://discord.com/api/webhooks/..." class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-6 flex gap-2">
+            <button class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Save Settings</button>
+            <a href="/api/reload-config" class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">Reload Config</a>
+        </div>
+    </div>
+</body>
+</html>
