@@ -313,7 +313,7 @@ async def settings_page(request: Request, user: dict = Depends(require_auth)):
     return templates.TemplateResponse("settings.html", {"request": request, "user": user, "settings": settings})
 
 
-@app.post("/api/reload-config")
+@app.api_route("/api/reload-config", methods=["GET", "POST"])
 async def reload_config(user: dict = Depends(require_auth)):
     app_state["settings"] = load_settings()
     app_state["brands"] = load_brands()
@@ -347,6 +347,95 @@ async def api_stats(user: dict = Depends(require_auth)):
         "mode": settings.mode,
         "worker_running": worker.is_running(),
         "queue_size": worker.queue_size(),
+    }
+
+
+# Brand management routes
+
+@app.get("/api/brands/{brand_id}")
+async def api_get_brand(brand_id: str, user: dict = Depends(require_auth)):
+    brands = app_state.get("brands", [])
+    for b in brands:
+        if b.get("id") == brand_id:
+            return b
+    raise HTTPException(status_code=404, detail="Brand not found")
+
+
+@app.post("/api/brands/{brand_id}/toggle")
+async def api_toggle_brand(brand_id: str, user: dict = Depends(require_auth)):
+    brands = app_state.get("brands", [])
+    for b in brands:
+        if b.get("id") == brand_id:
+            b["enabled"] = not b.get("enabled", False)
+            return {"status": "ok", "enabled": b["enabled"]}
+    raise HTTPException(status_code=404, detail="Brand not found")
+
+
+@app.post("/api/brands/{brand_id}/save")
+async def api_save_brand(brand_id: str, brand_data: dict, user: dict = Depends(require_auth)):
+    """Save brand configuration to YAML file."""
+    import yaml
+    from pathlib import Path
+
+    brands_dir = CONFIG_DIR / "brands"
+    brand_file = brands_dir / f"{brand_id}.yaml"
+
+    if not brand_file.exists():
+        raise HTTPException(status_code=404, detail="Brand config file not found")
+
+    # Read existing YAML to preserve structure
+    with open(brand_file, "r", encoding="utf-8") as f:
+        existing = yaml.safe_load(f)
+
+    # Update fields from request
+    if "name" in brand_data:
+        existing["name"] = brand_data["name"]
+    if "description" in brand_data:
+        existing["description"] = brand_data["description"]
+    if "enabled" in brand_data:
+        existing["enabled"] = brand_data["enabled"]
+    if "ideas_per_day" in brand_data:
+        if "content" not in existing:
+            existing["content"] = {}
+        existing["content"]["ideas_per_day"] = brand_data["ideas_per_day"]
+    if "primary_language" in brand_data:
+        if "languages" not in existing:
+            existing["languages"] = {}
+        existing["languages"]["primary"] = brand_data["primary_language"]
+
+    # Write back to YAML
+    with open(brand_file, "w", encoding="utf-8") as f:
+        yaml.dump(existing, f, default_flow_style=False, allow_unicode=True)
+
+    # Reload config
+    app_state["brands"] = load_brands()
+    seed_brands(app_state["brands"])
+
+    return {"status": "ok"}
+
+
+# Account connection routes
+
+@app.post("/api/accounts/{account_id}/connect")
+async def api_connect_account(account_id: str, user: dict = Depends(require_auth)):
+    """Initiate OAuth connection for an account."""
+    with get_db() as conn:
+        account = conn.execute(
+            "SELECT * FROM social_accounts WHERE id = ?", (account_id,)
+        ).fetchone()
+        if not account:
+            raise HTTPException(status_code=404, detail="Account not found")
+
+        conn.execute(
+            "UPDATE social_accounts SET authorization_status = 'connecting', updated_at = ? WHERE id = ?",
+            (datetime.now(timezone.utc).isoformat(), account_id),
+        )
+
+    return {
+        "status": "ok",
+        "message": f"OAuth connection initiated for {account['platform']}",
+        "platform": account["platform"],
+        "account_id": account_id,
     }
 
 
