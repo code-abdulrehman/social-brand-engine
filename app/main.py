@@ -28,7 +28,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
-from app.database import get_db, init_db, seed_topics
+from app.database import get_db, init_db, seed_topics, seed_brands
 from app.worker import worker, WorkerState
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -193,6 +193,7 @@ async def lifespan(app: FastAPI):
     settings = load_settings()
     app_state["settings"] = settings
     app_state["brands"] = load_brands()
+    seed_brands(app_state["brands"])
     app_state["topics"] = load_topics()
     seed_topics(app_state["topics"])
     app_state["content_formats"] = load_content_formats()

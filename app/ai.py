@@ -57,7 +57,7 @@ class AIClient:
         self._initialized = True
 
     async def generate_content(self, request: ContentGenerationRequest) -> GeneratedContent:
-        if not self.api_key:
+        if not self.api_key or self.api_key in ("your-openrouter-api-key", "test-key", ""):
             return self._fallback_content(request)
 
         prompt = self._build_prompt(request)
@@ -71,6 +71,10 @@ class AIClient:
                     return self._parse_result(request, result)
                 except Exception as e:
                     last_error = e
+                    error_str = str(e).lower()
+                    if "401" in error_str or "unauthorized" in error_str:
+                        # Invalid API key - don't retry, use fallback
+                        return self._fallback_content(request)
                     if attempt < self.max_attempts - 1:
                         continue
                     break

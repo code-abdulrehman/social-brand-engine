@@ -312,6 +312,42 @@ INSERT OR IGNORE INTO workspaces (id, name) VALUES ('default', 'Default Workspac
 """
 
 
+def seed_brands(brands_data: list):
+    """Seed brands from YAML configuration into the database."""
+    with get_db() as conn:
+        for brand in brands_data:
+            branding = brand.get("branding", {})
+            content = brand.get("content", {})
+            schedule = brand.get("schedule", {})
+            rules = brand.get("rules", {})
+            languages = brand.get("languages", {})
+            audience = brand.get("audience", {})
+            destinations = brand.get("destinations", [])
+
+            conn.execute(
+                """INSERT OR IGNORE INTO brands (id, name, description, enabled, audience_age_min, audience_age_max,
+                   target_countries, primary_language, available_languages, branding, content_config, schedule, rules, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    brand.get("id", ""),
+                    brand.get("name", ""),
+                    brand.get("description", ""),
+                    1 if brand.get("enabled", False) else 0,
+                    audience.get("age_min"),
+                    audience.get("age_max"),
+                    ",".join(audience.get("countries", [])),
+                    languages.get("primary", "en"),
+                    ",".join(languages.get("available", ["en"])),
+                    json.dumps(branding),
+                    json.dumps(content),
+                    json.dumps(schedule),
+                    json.dumps(rules),
+                    datetime.now(timezone.utc).isoformat(),
+                    datetime.now(timezone.utc).isoformat(),
+                ),
+            )
+
+
 def init_db():
     with get_db() as conn:
         conn.executescript(SCHEMA)
