@@ -10,6 +10,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from dotenv import load_dotenv
+
+# Load .env file when running locally (Docker Compose loads it automatically)
+load_dotenv()
+
 # Allow running as: python app/main.py
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
