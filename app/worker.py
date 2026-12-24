@@ -562,5 +562,64 @@ class Worker:
             )
         return row.rowcount > 0
 
+    async def generate_content_now(self, brand_id: str, topic_id: Optional[str] = None) -> Dict[str, Any]:
+        """Generate content on demand for one brand, skipping duplicates for today."""
+        brand = next((b for b in self.app_state.get("brands", []) if b.get("id") == brand_id), None)
+        if not brand:
+            raise LookupError("Brand not found")
+
+        topic_groups = self.app_state.get("topics", {}).get("topic_groups", {})
+        brand_groups = brand.get("content", {}).get("topic_groups", [])
+
+        if topic_id:
+            known_topic_ids = {
+                t.get("topic_id", group_name)
+                for group_name, group in topic_groups.items()
+                for t in group.get("topics", [])
+            }
+            if topic_id not in known_topic_ids and topic_id not in brand_groups:
+                raise ValueError("Topic not found for brand")
+            selected_topic_id = topic_id
+        else:
+            selected_topic_id = None
+            for group_name in brand_groups:
+                group = topic_groups.get(group_name, {})
+                topics = group.get("topics", [])
+                if topics:
+                    selected_topic_id = topics[0].get("topic_id", group_name)
+                    break
+            if not selected_topic_id:
+                raise ValueError("No topics configured for brand")
+
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        with get_db() as conn:
+            before = conn.execute(
+                "SELECT COUNT(*) as c FROM publishing_jobs WHERE brand_id = ? AND date(created_at) = ?",
+                (brand_id, today),
+            ).fetchone()["c"]
+
+        await self._create_content_plan_and_job(brand_id, selected_topic_id, today, brand)
+
+        with get_db() as conn:
+            after = conn.execute(
+                "SELECT COUNT(*) as c FROM publishing_jobs WHERE brand_id = ? AND date(created_at) = ?",
+                (brand_id, today),
+            ).fetchone()["c"]
+            plan = conn.execute(
+                """SELECT id, schedule_date, status FROM content_plans
+                   WHERE brand_id = ? AND topic_id = ? AND schedule_date = ?
+                   ORDER BY created_at DESC LIMIT 1""",
+                (brand_id, selected_topic_id, today),
+            ).fetchone()
+
+        return {
+            "brand_id": brand_id,
+            "topic_id": selected_topic_id,
+            "schedule_date": today,
+            "created": after > before,
+            "jobs_created": after - before,
+            "plan_id": plan["id"] if plan else None,
+        }
+
 
 worker = Worker()

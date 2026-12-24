@@ -16,6 +16,7 @@
                 <div class="flex gap-4">
                     <a href="/brands" class="text-sm text-gray-600 hover:text-blue-600">Brands</a>
                     <a href="/planner" class="text-sm text-gray-600 hover:text-blue-600">Planner</a>
+                    <a href="/accounts" class="text-sm text-gray-900 font-semibold">Accounts</a>
                     <a href="/queue" class="text-sm text-gray-600 hover:text-blue-600">Queue</a>
                     <a href="/settings" class="text-sm text-gray-600 hover:text-blue-600">Settings</a>
                     <a href="/logout" class="text-sm text-red-600">Logout</a>
@@ -79,6 +80,14 @@
                         </select>
                     </div>
                     <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Username / Handle</label>
+                        <input id="connect-username" type="text" placeholder="e.g. smartdefense" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Display Name (optional)</label>
+                        <input id="connect-display-name" type="text" placeholder="Smart Defense" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+                    <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Publishing Mode</label>
                         <select id="connect-mode" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                             <option value="automatic">Automatic</option>
@@ -127,6 +136,12 @@
             }
         }
 
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
         function renderAccounts(accounts) {
             const tbody = document.getElementById('accounts-table-body');
             tbody.innerHTML = '';
@@ -149,14 +164,15 @@
                 const row = document.createElement('tr');
                 row.className = 'border-b border-gray-200 hover:bg-gray-50';
                 row.innerHTML = `
-                    <td class="px-6 py-4">${acc.platform}</td>
-                    <td class="px-6 py-4 font-medium text-gray-800">${acc.display_name || acc.username || acc.id}</td>
-                    <td class="px-6 py-4">${brandName}</td>
-                    <td class="px-6 py-4"><span class="px-2 py-1 rounded-full text-xs font-semibold ${colorClass}">${acc.authorization_status.replace(/_/g, ' ')}</span></td>
-                    <td class="px-6 py-4">${acc.publishing_mode}</td>
+                    <td class="px-6 py-4">${escapeHtml(acc.platform)}</td>
+                    <td class="px-6 py-4 font-medium text-gray-800">${escapeHtml(acc.display_name || acc.username || acc.id)}</td>
+                    <td class="px-6 py-4">${escapeHtml(brandName)}</td>
+                    <td class="px-6 py-4"><span class="px-2 py-1 rounded-full text-xs font-semibold ${colorClass}">${escapeHtml((acc.authorization_status || 'unknown').replace(/_/g, ' '))}</span></td>
+                    <td class="px-6 py-4">${escapeHtml(acc.publishing_mode)}</td>
                     <td class="px-6 py-4">
                         <button onclick="connectAccount('${acc.id}')" class="px-2 py-1 text-xs bg-blue-50 text-blue-600 rounded hover:bg-blue-100">Reconnect</button>
                         <button onclick="toggleMode('${acc.id}', '${acc.publishing_mode}')" class="px-2 py-1 text-xs bg-green-50 text-green-600 rounded hover:bg-green-100">Toggle Mode</button>
+                        <button onclick="disconnectAccount('${acc.id}')" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100">Disconnect</button>
                     </td>
                 `;
                 tbody.appendChild(row);
@@ -193,32 +209,91 @@
             const platform = document.getElementById('connect-platform').value;
             const brandId = document.getElementById('connect-brand').value;
             const mode = document.getElementById('connect-mode').value;
+            const username = document.getElementById('connect-username').value.trim();
+            const displayName = document.getElementById('connect-display-name').value.trim();
             const resultDiv = document.getElementById('connect-result');
             resultDiv.classList.add('hidden');
 
-            // Create a new account entry (placeholder - real OAuth would redirect to provider)
-            const accountId = 'acc_' + Math.random().toString(36).substr(2, 9);
+            if (!brandId) {
+                resultDiv.textContent = 'Please select a brand';
+                resultDiv.classList.remove('hidden');
+                resultDiv.classList.add('text-red-600');
+                return;
+            }
+            if (!username) {
+                resultDiv.textContent = 'Username / handle is required';
+                resultDiv.classList.remove('hidden');
+                resultDiv.classList.add('text-red-600');
+                return;
+            }
 
             try {
-                // For now, create a placeholder account in the database
-                // Real OAuth would redirect to the provider's authorization URL
-                const response = await fetch(`/api/accounts/${accountId}/connect`, {
+                const createBody = new URLSearchParams({
+                    platform,
+                    brand_id: brandId,
+                    username,
+                    display_name: displayName,
+                    publishing_mode: mode,
+                });
+                const createResponse = await fetch('/api/accounts', {
                     method: 'POST',
-                    headers: {'Cookie': document.cookie}
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: createBody.toString(),
+                    credentials: 'include',
+                });
+                if (!createResponse.ok) {
+                    let detail = 'Failed to create account';
+                    try {
+                        const err = await createResponse.json();
+                        if (err.detail) detail = err.detail;
+                    } catch (_) {}
+                    resultDiv.textContent = detail;
+                    resultDiv.classList.remove('hidden');
+                    resultDiv.classList.add('text-red-600');
+                    return;
+                }
+                const created = await createResponse.json();
+                const accountId = created.id || created.account_id;
+
+                // Initiate connection (real OAuth would redirect to provider)
+                const connectResponse = await fetch(`/api/accounts/${accountId}/connect`, {
+                    method: 'POST',
+                    credentials: 'include',
                 });
 
-                if (response.ok) {
+                if (connectResponse.ok) {
+                    resultDiv.classList.add('hidden');
+                    document.getElementById('connect-username').value = '';
+                    document.getElementById('connect-display-name').value = '';
                     closeConnectModal();
-                    loadAccounts();
+                    await loadAccounts();
                 } else {
-                    resultDiv.textContent = 'Failed to connect account';
-                    resultDiv.classList.remove('hidden', 'text-green-600');
+                    resultDiv.textContent = 'Account saved, but connection could not be initiated';
+                    resultDiv.classList.remove('hidden');
                     resultDiv.classList.add('text-red-600');
+                    await loadAccounts();
                 }
             } catch (e) {
                 resultDiv.textContent = 'Error: ' + e.message;
-                resultDiv.classList.remove('hidden', 'text-green-600');
+                resultDiv.classList.remove('hidden');
                 resultDiv.classList.add('text-red-600');
+            }
+        }
+
+        async function disconnectAccount(accountId) {
+            if (!confirm('Disconnect this account and clear stored credentials?')) return;
+            try {
+                const response = await fetch(`/api/accounts/${accountId}/disconnect`, {
+                    method: 'POST',
+                    credentials: 'include',
+                });
+                if (response.ok) {
+                    await loadAccounts();
+                } else {
+                    alert('Failed to disconnect account');
+                }
+            } catch (e) {
+                alert('Error: ' + e.message);
             }
         }
 
@@ -242,8 +317,7 @@
         }
 
         // Load data on page load
-        loadAccounts();
-        loadBrands();
+        loadBrands().then(loadAccounts);
     </script>
 </body>
 </html>

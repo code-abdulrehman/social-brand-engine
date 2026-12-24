@@ -469,3 +469,142 @@ async def ai_client_generate_content(request):
     """Helper to call AI client generate_content."""
     from app.ai import ai_client
     return await ai_client.generate_content(request)
+
+
+class TestAccountManagement:
+    """Test creating and disconnecting social accounts."""
+
+    def test_create_account_and_disconnect(self, client, auth_headers):
+        response = client.post(
+            "/api/accounts",
+            data={
+                "platform": "facebook",
+                "brand_id": "smart_defense",
+                "username": "@new_test_account",
+                "display_name": "New Test Account",
+                "publishing_mode": "manual",
+            },
+            headers=auth_headers,
+        )
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        account_id = payload["account_id"]
+        assert payload["status"] == "ok"
+
+        with get_db() as conn:
+            account = conn.execute(
+                "SELECT * FROM social_accounts WHERE id = ?", (account_id,)
+            ).fetchone()
+        assert account is not None
+        assert account["username"] == "new_test_account"
+        assert account["publishing_mode"] == "manual"
+        assert account["authorization_status"] == "not_configured"
+
+        duplicate = client.post(
+            "/api/accounts",
+            data={
+                "platform": "facebook",
+                "brand_id": "smart_defense",
+                "username": "new_test_account",
+            },
+            headers=auth_headers,
+        )
+        assert duplicate.status_code == 409
+
+        disconnect = client.post(
+            f"/api/accounts/{account_id}/disconnect", headers=auth_headers
+        )
+        assert disconnect.status_code == 200
+        assert disconnect.json()["status"] == "ok"
+        with get_db() as conn:
+            account = conn.execute(
+                "SELECT authorization_status, token_reference FROM social_accounts WHERE id = ?",
+                (account_id,),
+            ).fetchone()
+        assert account["authorization_status"] == "not_configured"
+        assert account["token_reference"] is None
+
+    def test_create_account_validation(self, client, auth_headers):
+        bad_platform = client.post(
+            "/api/accounts",
+            data={
+                "platform": "bogus",
+                "brand_id": "smart_defense",
+                "username": "someone",
+            },
+            headers=auth_headers,
+        )
+        assert bad_platform.status_code == 400
+
+        bad_brand = client.post(
+            "/api/accounts",
+            data={
+                "platform": "facebook",
+                "brand_id": "nonexistent_brand",
+                "username": "someone",
+            },
+            headers=auth_headers,
+        )
+        assert bad_brand.status_code == 400
+
+        missing = client.post(
+            "/api/accounts/does-not-exist/disconnect", headers=auth_headers
+        )
+        assert missing.status_code == 404
+
+
+class TestOnDemandGeneration:
+    """Test generate-now and content plan listing routes."""
+
+    def test_generate_now_creates_plan_and_jobs(self, client, auth_headers):
+        # Startup's daily cycle schedules scam_001/scam_002 for smart_defense;
+        # book_001 is outside that set, so on-demand generation is a fresh topic.
+        response = client.post(
+            "/api/generate",
+            data={"brand_id": "smart_defense", "topic_id": "book_001"},
+            headers=auth_headers,
+        )
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert payload["status"] == "ok"
+        assert payload["brand_id"] == "smart_defense"
+        assert payload["topic_id"] == "book_001"
+        assert payload["plan_id"]
+        assert payload["created"] is True
+        assert payload["jobs_created"] >= 1
+
+        plans = client.get("/api/content-plans", headers=auth_headers)
+        assert plans.status_code == 200
+        plan_rows = plans.json()["plans"]
+        assert any(
+            p["id"] == payload["plan_id"] and p["topic_id"] == "book_001"
+            for p in plan_rows
+        )
+        assert any(p["brand_name"] == "Smart Defense" for p in plan_rows)
+
+    def test_generate_validation(self, client, auth_headers):
+        missing_brand = client.post(
+            "/api/generate",
+            data={"brand_id": "nonexistent_brand"},
+            headers=auth_headers,
+        )
+        assert missing_brand.status_code == 404
+
+        bad_topic = client.post(
+            "/api/generate",
+            data={"brand_id": "smart_defense", "topic_id": "not_a_real_topic"},
+            headers=auth_headers,
+        )
+        assert bad_topic.status_code == 400
+
+
+class TestLogout:
+    """Test that logout clears the session."""
+
+    def test_logout_clears_session(self, client, auth_headers):
+        response = client.get("/logout", headers=auth_headers, follow_redirects=False)
+        assert response.status_code == 302
+        assert response.headers["location"] == "/login"
+
+        after = client.get("/api/accounts", headers=auth_headers, follow_redirects=False)
+        assert after.status_code == 302

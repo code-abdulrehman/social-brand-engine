@@ -110,7 +110,7 @@ docker compose up -d --build
 | `/` | Dashboard |
 | `/brands` | Add, edit, enable/disable brands |
 | `/accounts` | Connect and manage social accounts |
-| `/planner` | Weekly/monthly content plan |
+| `/planner` | Weekly/monthly content plan and Generate Now |
 | `/queue` | Preview, approve, retry, cancel posts |
 | `/settings` | AI, budget, Discord and automation settings |
 | `/health` | Server health check |
@@ -128,10 +128,15 @@ docker compose up -d --build
 | `/api/queue/{id}/download-media` | GET | Download individual media file |
 | `/api/queue/{id}/download-package` | GET | Download complete publishing package (zip) |
 | `/api/accounts/{id}/mode` | POST | Set automatic or manual publishing mode |
+| `/api/accounts/{id}/connect` | POST | Mark an account connected |
+| `/api/accounts/{id}/disconnect` | POST | Disconnect account and clear credentials |
 | `/api/accounts/{id}/reconnect` | POST | Reconnect account and resume jobs |
 | `/api/accounts` | GET | List all social accounts |
+| `/api/accounts` | POST | Create a social account |
 | `/api/brands` | GET | List brands |
 | `/api/topics` | GET | List topics |
+| `/api/generate` | POST | Generate content now for a brand/topic and create today's plan and jobs |
+| `/api/content-plans` | GET | List content plans with brand names |
 | `/api/stats` | GET | Queue and automation stats |
 | `/api/reload-config` | POST | Reload YAML configurations |
 

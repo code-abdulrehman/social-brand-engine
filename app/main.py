@@ -153,9 +153,6 @@ def load_sources() -> dict:
     return load_yaml(CONFIG_DIR / "sources.yaml")
 
 
-import hashlib
-
-
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     if hashed_password.startswith("sha256$"):
         return hashlib.sha256(plain_password.encode()).hexdigest() == hashed_password[7:]
@@ -259,7 +256,7 @@ async def login(request: Request, username: str = Form(...), password: str = For
     return response
 
 
-@app.post("/logout")
+@app.api_route("/logout", methods=["GET", "POST"])
 async def logout(request: Request):
     token = request.cookies.get("session_token")
     if token:
@@ -363,20 +360,39 @@ async def api_get_brand(brand_id: str, user: dict = Depends(require_auth)):
 
 @app.post("/api/brands/{brand_id}/toggle")
 async def api_toggle_brand(brand_id: str, user: dict = Depends(require_auth)):
-    brands = app_state.get("brands", [])
-    for b in brands:
-        if b.get("id") == brand_id:
-            b["enabled"] = not b.get("enabled", False)
-            return {"status": "ok", "enabled": b["enabled"]}
-    raise HTTPException(status_code=404, detail="Brand not found")
+    import re
+    import yaml
+
+    if not re.fullmatch(r"[a-z0-9_]+", brand_id):
+        raise HTTPException(status_code=400, detail="Invalid brand id")
+    brand_file = CONFIG_DIR / "brands" / f"{brand_id}.yaml"
+    if not brand_file.exists():
+        raise HTTPException(status_code=404, detail="Brand not found")
+
+    with open(brand_file, "r", encoding="utf-8") as f:
+        existing = yaml.safe_load(f) or {}
+    new_enabled = not bool(existing.get("enabled", False))
+    existing["enabled"] = new_enabled
+    with open(brand_file, "w", encoding="utf-8") as f:
+        yaml.dump(existing, f, default_flow_style=False, allow_unicode=True)
+
+    brand = next((b for b in app_state.get("brands", []) if b.get("id") == brand_id), None)
+    if brand is not None:
+        brand["enabled"] = new_enabled
+    app_state["brands"] = load_brands()
+    seed_brands(app_state["brands"])
+    return {"status": "ok", "enabled": new_enabled}
 
 
 @app.post("/api/brands/{brand_id}/save")
 async def api_save_brand(brand_id: str, brand_data: dict, user: dict = Depends(require_auth)):
     """Save brand configuration to YAML file."""
+    import re
     import yaml
     from pathlib import Path
 
+    if not re.fullmatch(r"[a-z0-9_]+", brand_id):
+        raise HTTPException(status_code=400, detail="Invalid brand id")
     brands_dir = CONFIG_DIR / "brands"
     brand_file = brands_dir / f"{brand_id}.yaml"
 
@@ -437,6 +453,112 @@ async def api_connect_account(account_id: str, user: dict = Depends(require_auth
         "platform": account["platform"],
         "account_id": account_id,
     }
+
+
+@app.post("/api/accounts")
+async def api_create_account(
+    platform: str = Form(...),
+    brand_id: str = Form(...),
+    username: str = Form(...),
+    display_name: Optional[str] = Form(None),
+    publishing_mode: str = Form("automatic"),
+    user: dict = Depends(require_auth),
+):
+    """Create a social account entry that can then be connected."""
+    valid_platforms = {p.get("id") for p in app_state.get("platforms", {}).get("platforms", [])}
+    if platform not in valid_platforms:
+        raise HTTPException(status_code=400, detail="Invalid platform")
+    if publishing_mode not in ("automatic", "manual"):
+        raise HTTPException(status_code=400, detail="Invalid publishing mode")
+    if not any(b.get("id") == brand_id for b in app_state.get("brands", [])):
+        raise HTTPException(status_code=400, detail="Invalid brand")
+
+    clean_username = username.strip().lstrip("@")
+    if not clean_username:
+        raise HTTPException(status_code=400, detail="Username is required")
+    clean_display_name = (display_name or "").strip()
+
+    account_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    with get_db() as conn:
+        duplicate = conn.execute(
+            "SELECT id FROM social_accounts WHERE brand_id = ? AND platform = ? AND username = ?",
+            (brand_id, platform, clean_username),
+        ).fetchone()
+        if duplicate:
+            raise HTTPException(
+                status_code=409,
+                detail="Account already exists for this brand and platform",
+            )
+        conn.execute(
+            """INSERT INTO social_accounts
+               (id, workspace_id, platform, brand_id, username, display_name,
+                authorization_status, publishing_mode, created_at, updated_at)
+               VALUES (?, 'default', ?, ?, ?, ?, 'not_configured', ?, ?, ?)""",
+            (
+                account_id,
+                platform,
+                brand_id,
+                clean_username,
+                clean_display_name or clean_username,
+                publishing_mode,
+                now,
+                now,
+            ),
+        )
+
+    return {"status": "ok", "id": account_id, "account_id": account_id}
+
+
+@app.post("/api/accounts/{account_id}/disconnect")
+async def api_disconnect_account(account_id: str, user: dict = Depends(require_auth)):
+    """Disconnect an account and clear stored credentials."""
+    with get_db() as conn:
+        account = conn.execute(
+            "SELECT * FROM social_accounts WHERE id = ?", (account_id,)
+        ).fetchone()
+        if not account:
+            raise HTTPException(status_code=404, detail="Account not found")
+        conn.execute(
+            """UPDATE social_accounts
+               SET authorization_status = 'not_configured', token_reference = NULL, updated_at = ?
+               WHERE id = ?""",
+            (datetime.now(timezone.utc).isoformat(), account_id),
+        )
+        conn.execute("DELETE FROM encrypted_credentials WHERE account_id = ?", (account_id,))
+
+    return {"status": "ok"}
+
+
+# On-demand content generation routes
+
+@app.post("/api/generate")
+async def api_generate_content(
+    brand_id: str = Form(...),
+    topic_id: Optional[str] = Form(None),
+    user: dict = Depends(require_auth),
+):
+    """Generate content for a brand now instead of waiting for the daily cycle."""
+    try:
+        result = await worker.generate_content_now(brand_id, topic_id or None)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"status": "ok", **result}
+
+
+@app.get("/api/content-plans")
+async def api_content_plans(user: dict = Depends(require_auth)):
+    with get_db() as conn:
+        rows = conn.execute(
+            """SELECT cp.*, b.name as brand_name
+               FROM content_plans cp
+               LEFT JOIN brands b ON cp.brand_id = b.id
+               ORDER BY cp.schedule_date DESC, cp.created_at DESC
+               LIMIT 200"""
+        ).fetchall()
+    return {"plans": [dict(r) for r in rows]}
 
 
 # Queue management routes
@@ -513,7 +635,8 @@ async def api_preview_job(job_id: str, user: dict = Depends(require_auth)):
         job = conn.execute(
             """SELECT pj.*, b.name as brand_name, mc.headline, mc.body_text, mc.hook,
                           mc.image_search_keywords, mc.source_references, mc.media_requirements,
-                          lv.caption as localized_caption, ma.file_path as media_path
+                          lv.caption as localized_caption,
+                          COALESCE(ma.file_path, pj.media_path) as media_path
                    FROM publishing_jobs pj
                    JOIN brands b ON pj.brand_id = b.id
                    LEFT JOIN master_content mc ON pj.master_content_id = mc.id
@@ -532,12 +655,13 @@ async def api_download_media(job_id: str, user: dict = Depends(require_auth)):
     from fastapi.responses import FileResponse
     with get_db() as conn:
         job = conn.execute(
-            """SELECT ma.file_path FROM publishing_jobs pj
+            """SELECT COALESCE(ma.file_path, pj.media_path) as file_path
+                   FROM publishing_jobs pj
                    LEFT JOIN media_assets ma ON pj.media_asset_id = ma.id
                    WHERE pj.id = ?""",
             (job_id,),
         ).fetchone()
-        if not job or not job["file_path"]:
+        if not job or not job["file_path"] or not os.path.exists(job["file_path"]):
             raise HTTPException(status_code=404, detail="No media found")
         return FileResponse(job["file_path"])
 
@@ -551,8 +675,10 @@ async def api_download_package(job_id: str, user: dict = Depends(require_auth)):
 
     with get_db() as conn:
         job = conn.execute(
-            """SELECT pj.*, mc.headline, mc.body_text, ma.file_path as media_path
+            """SELECT pj.*, b.name as brand_name, mc.headline, mc.body_text,
+                      COALESCE(ma.file_path, pj.media_path) as media_path
                    FROM publishing_jobs pj
+                   JOIN brands b ON pj.brand_id = b.id
                    LEFT JOIN master_content mc ON pj.master_content_id = mc.id
                    LEFT JOIN media_assets ma ON pj.media_asset_id = ma.id
                    WHERE pj.id = ?""",
@@ -567,7 +693,7 @@ async def api_download_package(job_id: str, user: dict = Depends(require_auth)):
         caption = (job["caption"] if job["caption"] else job["headline"] or "")
         zf.writestr("caption.txt", caption)
         # Media file
-        if job["media_path"]:
+        if job["media_path"] and os.path.exists(job["media_path"]):
             zf.write(job["media_path"], arcname="media.png")
         # Metadata
         keys = job.keys()

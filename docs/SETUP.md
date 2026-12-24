@@ -15,7 +15,7 @@
 
 ## First Steps
 1. Go to `/brands` and review brand configurations
-2. Go to `/accounts` and connect social accounts
-3. Go to `/planner` to generate a content plan
+2. Go to `/accounts` and create/connect social accounts
+3. Go to `/planner`, pick a brand and topic, and click Generate Now
 4. Go to `/queue` to review and approve posts
 5. Go to `/settings` to configure AI and Discord
