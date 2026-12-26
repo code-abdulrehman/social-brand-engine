@@ -1,323 +1,470 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Accounts - {{ app_name }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-    <style>body { font-family: 'Noto Sans', sans-serif; }</style>
-</head>
-<body class="bg-gray-50">
-    <nav class="bg-white shadow border-b border-gray-200">
-        <div class="max-w-7xl mx-auto px-4">
-            <div class="flex justify-between h-16 items-center">
-                <a href="/" class="font-bold text-xl text-gray-800">{{ app_name }}</a>
-                <div class="flex gap-4">
-                    <a href="/brands" class="text-sm text-gray-600 hover:text-blue-600">Brands</a>
-                    <a href="/planner" class="text-sm text-gray-600 hover:text-blue-600">Planner</a>
-                    <a href="/accounts" class="text-sm text-gray-900 font-semibold">Accounts</a>
-                    <a href="/queue" class="text-sm text-gray-600 hover:text-blue-600">Queue</a>
-                    <a href="/settings" class="text-sm text-gray-600 hover:text-blue-600">Settings</a>
-                    <a href="/logout" class="text-sm text-red-600">Logout</a>
-                </div>
-            </div>
-        </div>
-    </nav>
+{% extends "base.html" %}
+{% block title %}Accounts - {{ app_name }}{% endblock %}
+{% block eyebrow %}Connections{% endblock %}
+{% block page_title %}Accounts{% endblock %}
+{% block topbar_actions %}
+<button onclick="startBulkConnect()" class="btn btn-secondary">Connect all pending</button>
+<button onclick="openConnectModal()" class="btn btn-primary">Connect account</button>
+{% endblock %}
 
-    <div class="max-w-7xl mx-auto px-4 py-6">
-        <h1 class="text-2xl font-bold text-gray-800 mb-6">Connected Accounts</h1>
+{% block content %}
+<div id="oauth-banner" class="banner hidden section-gap"></div>
 
-        <div class="bg-white rounded shadow border border-gray-200 overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-                <h2 class="font-bold text-gray-800">Social Accounts</h2>
-                <button onclick="connectAccount()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">Connect Account</button>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-6 py-3 text-sm font-semibold text-gray-600">Platform</th>
-                            <th class="px-6 py-3 text-sm font-semibold text-gray-600">Account</th>
-                            <th class="px-6 py-3 text-sm font-semibold text-gray-600">Brand</th>
-                            <th class="px-6 py-3 text-sm font-semibold text-gray-600">Status</th>
-                            <th class="px-6 py-3 text-sm font-semibold text-gray-600">Mode</th>
-                            <th class="px-6 py-3 text-sm font-semibold text-gray-600">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="accounts-table-body" class="divide-y divide-gray-200">
-                        <!-- Accounts loaded via JS -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
+<div class="grid-stats section-gap" id="account-stats">
+    <div class="stat-card"><div class="stat-label">Total accounts</div><div class="stat-value" id="stat-total">0</div></div>
+    <div class="stat-card"><div class="stat-label">Connected</div><div class="stat-value text-emerald-600" id="stat-connected">0</div></div>
+    <div class="stat-card"><div class="stat-label">Needs auth</div><div class="stat-value text-amber-600" id="stat-needs-auth">0</div></div>
+    <div class="stat-card"><div class="stat-label">Manual mode</div><div class="stat-value text-slate-600" id="stat-manual">0</div></div>
+</div>
 
-        <!-- Connect Modal -->
-        <div id="connect-modal" class="fixed inset-0 z-50 hidden">
-            <div class="fixed inset-0 bg-black bg-opacity-50" onclick="closeConnectModal()"></div>
-            <div class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-lg shadow-2xl w-full max-w-md p-6">
-                <div class="flex justify-between items-center mb-6">
-                    <h3 class="text-lg font-bold text-gray-800">Connect Account</h3>
-                    <button onclick="closeConnectModal()" class="text-gray-500 hover:text-gray-800 text-2xl">✕</button>
-                </div>
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Platform</label>
-                        <select id="connect-platform" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                            <option value="facebook">Facebook</option>
-                            <option value="instagram">Instagram</option>
-                            <option value="threads">Threads</option>
-                            <option value="linkedin">LinkedIn</option>
-                            <option value="pinterest">Pinterest</option>
-                            <option value="tiktok">TikTok</option>
-                            <option value="youtube">YouTube</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Brand</label>
-                        <select id="connect-brand" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                            <!-- Brands loaded via JS -->
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Username / Handle</label>
-                        <input id="connect-username" type="text" placeholder="e.g. smartdefense" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Display Name (optional)</label>
-                        <input id="connect-display-name" type="text" placeholder="Smart Defense" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Publishing Mode</label>
-                        <select id="connect-mode" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                            <option value="automatic">Automatic</option>
-                            <option value="manual">Manual Only</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="mt-6 flex gap-3">
-                    <button onclick="closeConnectModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm">Cancel</button>
-                    <button onclick="submitConnect()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">Connect</button>
-                </div>
-                <div id="connect-result" class="mt-4 text-sm hidden"></div>
-            </div>
+<div class="card section-gap">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Platforms</h2>
+            <p class="card-subtitle">Pick a platform to add a page, channel, board, or manual destination.</p>
         </div>
     </div>
+    <div class="card-pad">
+        <div class="account-grid">
+            {% for platform in platforms %}
+            <button type="button" class="account-card text-left" onclick="openConnectModal('{{ platform.id }}')">
+                <div class="account-head">
+                    <span class="platform-mark platform-{{ platform.id }}">{{ platform.name[:2] }}</span>
+                    <div>
+                        <div class="account-name">{{ platform.name }}</div>
+                        <div class="account-meta">{{ platform.type | replace('_', ' ') }} · {{ platform.default_mode }}</div>
+                    </div>
+                </div>
+                <div class="account-actions"><span class="btn btn-sm btn-secondary w-full">Add {{ platform.name }} account</span></div>
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+</div>
 
-    <script>
-        let brandsData = [];
+<div class="card section-gap">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Social accounts</h2>
+            <p class="card-subtitle">Attach a page, channel, or profile to a brand. Credentials stay encrypted on the server.</p>
+        </div>
+        <div class="flex gap-2 flex-wrap" id="account-filters">
+            <button class="btn btn-sm btn-secondary is-filter" data-filter="all" onclick="setFilter('all')">All</button>
+            <button class="btn btn-sm btn-ghost is-filter" data-filter="connected" onclick="setFilter('connected')">Connected</button>
+            <button class="btn btn-sm btn-ghost is-filter" data-filter="needs_auth" onclick="setFilter('needs_auth')">Needs auth</button>
+            <button class="btn btn-sm btn-ghost is-filter" data-filter="manual" onclick="setFilter('manual')">Manual</button>
+        </div>
+    </div>
+    <div class="card-pad">
+        <div id="accounts-empty" class="empty-state hidden">
+            <div class="empty-state-title">No accounts yet</div>
+            <p class="muted">Connect Facebook, Instagram, LinkedIn, Pinterest, YouTube, Threads, or a manual account.</p>
+            <button onclick="openConnectModal()" class="btn btn-primary mt-3">Connect your first account</button>
+        </div>
+        <div id="accounts-grid" class="account-grid"></div>
+    </div>
+</div>
 
-        async function loadAccounts() {
-            try {
-                const response = await fetch('/api/accounts', {
-                    headers: {'Cookie': document.cookie}
-                });
-                if (response.ok) {
-                    const data = await response.json();
-                    renderAccounts(data.accounts || []);
-                }
-            } catch (e) {
-                console.error('Failed to load accounts:', e);
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">One-click multi-account connect</h2>
+            <p class="card-subtitle">Starts OAuth for each pending account in sequence. Tokens are exchanged server-side and encrypted; nothing is read from your browser passwords or cookies.</p>
+        </div>
+    </div>
+    <div class="card-pad flex flex-wrap items-center gap-3">
+        <button onclick="startBulkConnect()" class="btn btn-primary">Connect all pending accounts</button>
+        <span class="muted tiny">You can also use the browser extension launcher (see <code>browser-extension/README.md</code>) to open this flow in one click.</span>
+    </div>
+</div>
+
+<!-- Connect modal -->
+<div id="connect-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+        <div class="modal-head">
+            <div>
+                <h3 class="card-title">Connect an account</h3>
+                <p class="card-subtitle">Choose the platform, brand, and page/channel identity.</p>
+            </div>
+            <button class="modal-close" onclick="closeConnectModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="field">
+                <label class="label">Platform</label>
+                <div class="platform-picker" id="platform-picker">
+                    <button type="button" class="platform-option is-selected" data-platform="facebook" onclick="selectPlatform('facebook')"><span class="platform-mark platform-facebook">f</span>Facebook</button>
+                    <button type="button" class="platform-option" data-platform="instagram" onclick="selectPlatform('instagram')"><span class="platform-mark platform-instagram">ig</span>Instagram</button>
+                    <button type="button" class="platform-option" data-platform="threads" onclick="selectPlatform('threads')"><span class="platform-mark platform-threads">@</span>Threads</button>
+                    <button type="button" class="platform-option" data-platform="linkedin" onclick="selectPlatform('linkedin')"><span class="platform-mark platform-linkedin">in</span>LinkedIn</button>
+                    <button type="button" class="platform-option" data-platform="pinterest" onclick="selectPlatform('pinterest')"><span class="platform-mark platform-pinterest">p</span>Pinterest</button>
+                    <button type="button" class="platform-option" data-platform="youtube" onclick="selectPlatform('youtube')"><span class="platform-mark platform-youtube">▶</span>YouTube</button>
+                    <button type="button" class="platform-option" data-platform="tiktok" onclick="selectPlatform('tiktok')"><span class="platform-mark platform-tiktok">tt</span>TikTok</button>
+                    <button type="button" class="platform-option" data-platform="manual" onclick="selectPlatform('manual')"><span class="platform-mark platform-manual">✎</span>Manual</button>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="field">
+                    <label class="label">Brand</label>
+                    <select id="connect-brand" class="select"></select>
+                </div>
+                <div class="field">
+                    <label class="label">Publishing mode</label>
+                    <select id="connect-mode" class="select">
+                        <option value="automatic">Automatic</option>
+                        <option value="manual">Manual only</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="field">
+                    <label class="label">Account label / handle</label>
+                    <input id="connect-username" class="input" type="text" placeholder="e.g. smartdefense">
+                </div>
+                <div class="field">
+                    <label class="label">Display name (optional)</label>
+                    <input id="connect-display-name" class="input" type="text" placeholder="Smart Defense">
+                </div>
+            </div>
+            <div class="field">
+                <label class="label" id="remote-id-label">Page / channel / board ID (optional)</label>
+                <input id="connect-remote-id" class="input" type="text" placeholder="Facebook Page ID, LinkedIn organization URN, Pinterest board ID, YouTube channel ID">
+                <p class="tiny muted mt-1">Attach a specific destination when the connected login manages more than one page.</p>
+            </div>
+            <div id="connect-result" class="banner hidden"></div>
+        </div>
+        <div class="modal-foot">
+            <button onclick="closeConnectModal()" class="btn btn-secondary">Cancel</button>
+            <button onclick="submitConnect()" class="btn btn-primary" id="connect-submit">Connect</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let brandsData = [];
+    let accountsData = [];
+    let selectedPlatform = 'facebook';
+    let accountFilter = 'all';
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+    }
+
+    function platformMark(platform) {
+        const labels = {facebook: 'f', instagram: 'ig', threads: '@', linkedin: 'in', pinterest: 'p', youtube: '▶', tiktok: 'tt', manual: '✎'};
+        return `<span class="platform-mark platform-${escapeHtml(platform)}">${labels[platform] || '?'}</span>`;
+    }
+
+    function statusBadge(account) {
+        const status = account.authorization_status || 'not_configured';
+        const connected = ['connected', 'configured', 'authorized'].includes(status);
+        const color = connected ? 'badge-green' : ['expired', 'revoked'].includes(status) ? 'badge-red' : 'badge-amber';
+        return `<span class="badge ${color}"><span class="dot"></span>${escapeHtml(status.replace(/_/g, ' '))}</span>`;
+    }
+
+    function showBanner(type, message) {
+        const banner = document.getElementById('oauth-banner');
+        banner.className = `banner banner-${type} section-gap`;
+        banner.textContent = message;
+    }
+
+    function hideBanner() {
+        document.getElementById('oauth-banner').className = 'banner hidden section-gap';
+    }
+
+    function showOAuthBanner() {
+        const params = new URLSearchParams(window.location.search);
+        const status = params.get('oauth');
+        if (status === 'connected') {
+            showBanner('success', 'Account connected successfully. Pending jobs were resumed.');
+        } else if (status === 'error') {
+            showBanner('error', params.get('message') || 'The OAuth connection could not be completed.');
+        }
+    }
+
+    async function loadBrands() {
+        const response = await fetch('/api/brands', {credentials: 'include'});
+        if (!response.ok) return;
+        brandsData = await response.json();
+        const select = document.getElementById('connect-brand');
+        select.innerHTML = brandsData.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join('');
+    }
+
+    async function loadAccounts() {
+        const response = await fetch('/api/accounts', {credentials: 'include'});
+        if (!response.ok) return;
+        const data = await response.json();
+        accountsData = data.accounts || [];
+        updateStats();
+        renderAccounts();
+    }
+
+    function updateStats() {
+        const connected = accountsData.filter(a => ['connected', 'configured', 'authorized'].includes(a.authorization_status)).length;
+        const manual = accountsData.filter(a => a.publishing_mode === 'manual' || a.platform === 'manual').length;
+        document.getElementById('stat-total').textContent = accountsData.length;
+        document.getElementById('stat-connected').textContent = connected;
+        document.getElementById('stat-needs-auth').textContent = accountsData.length - connected;
+        document.getElementById('stat-manual').textContent = manual;
+    }
+
+    function setFilter(filter) {
+        accountFilter = filter;
+        document.querySelectorAll('#account-filters .is-filter').forEach(btn => {
+            const active = btn.dataset.filter === filter;
+            btn.className = `btn btn-sm ${active ? 'btn-secondary' : 'btn-ghost'} is-filter`;
+        });
+        renderAccounts();
+    }
+
+    function filteredAccounts() {
+        return accountsData.filter(account => {
+            if (accountFilter === 'all') return true;
+            if (accountFilter === 'connected') return ['connected', 'configured', 'authorized'].includes(account.authorization_status);
+            if (accountFilter === 'needs_auth') return !['connected', 'configured', 'authorized'].includes(account.authorization_status);
+            if (accountFilter === 'manual') return account.publishing_mode === 'manual' || account.platform === 'manual';
+            return true;
+        });
+    }
+
+    function renderAccounts() {
+        const grid = document.getElementById('accounts-grid');
+        const empty = document.getElementById('accounts-empty');
+        const accounts = filteredAccounts();
+        grid.innerHTML = '';
+        empty.classList.toggle('hidden', accounts.length > 0);
+        accounts.forEach(account => {
+            const brand = brandsData.find(b => b.id === account.brand_id);
+            const card = document.createElement('div');
+            card.className = 'account-card';
+            card.innerHTML = `
+                <div class="account-head">
+                    ${platformMark(account.platform)}
+                    <div class="min-w-0">
+                        <div class="account-name truncate">${escapeHtml(account.display_name || account.username || account.id)}</div>
+                        <div class="account-meta">${escapeHtml(account.platform)} · ${escapeHtml(brand ? brand.name : account.brand_id)}</div>
+                    </div>
+                    <div class="ml-auto">${statusBadge(account)}</div>
+                </div>
+                <div class="account-row"><span>Handle</span><span>${escapeHtml(account.username || '—')}</span></div>
+                <div class="account-row"><span>Destination ID</span><span class="truncate">${escapeHtml(account.remote_account_id || 'Auto-detect')}</span></div>
+                <div class="account-row"><span>Publishing</span><span>${escapeHtml(account.publishing_mode || 'automatic')}</span></div>
+                <div class="account-actions">
+                    <button class="btn btn-sm btn-primary" onclick="connectAccount('${account.id}')">${['connected', 'configured', 'authorized'].includes(account.authorization_status) ? 'Reconnect' : 'Connect'}</button>
+                    <button class="btn btn-sm btn-secondary" onclick="toggleMode('${account.id}', '${account.publishing_mode || 'automatic'}')">Toggle mode</button>
+                    <button class="btn btn-sm btn-danger" onclick="disconnectAccount('${account.id}')">Disconnect</button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function selectPlatform(platform) {
+        selectedPlatform = platform;
+        document.querySelectorAll('#platform-picker .platform-option').forEach(btn => {
+            btn.classList.toggle('is-selected', btn.dataset.platform === platform);
+        });
+        const manual = platform === 'manual';
+        document.getElementById('connect-mode').value = manual ? 'manual' : 'automatic';
+        const labels = {
+            facebook: ['Facebook Page ID (optional)', 'Numeric Page ID or leave blank to auto-detect'],
+            instagram: ['Instagram business account ID (optional)', 'Linked to a Facebook Page'],
+            threads: ['Threads user ID (optional)', 'Leave blank to auto-detect from the token'],
+            linkedin: ['LinkedIn organization URN (optional)', 'Example: urn:li:organization:12345'],
+            pinterest: ['Pinterest board ID (optional)', 'Leave blank to use the first board'],
+            youtube: ['YouTube channel ID (optional)', 'Leave blank to auto-detect'],
+            tiktok: ['TikTok open ID (optional)', 'TikTok publishing stays manual'],
+            manual: ['Destination note (optional)', 'Free-form label for the manual account'],
+        };
+        const [label, placeholder] = labels[platform] || labels.manual;
+        document.getElementById('remote-id-label').textContent = label;
+        document.getElementById('connect-remote-id').placeholder = placeholder;
+    }
+
+    function openConnectModal(platform = 'facebook') {
+        selectPlatform(platform);
+        document.getElementById('connect-result').className = 'banner hidden';
+        document.getElementById('connect-modal').classList.remove('hidden');
+    }
+
+    function closeConnectModal() {
+        document.getElementById('connect-modal').classList.add('hidden');
+    }
+
+    async function connectAccount(accountId) {
+        try {
+            const response = await fetch(`/api/accounts/${accountId}/connect`, {method: 'POST', credentials: 'include'});
+            const data = await response.json().catch(() => ({}));
+            if (response.ok && data.authorization_url) {
+                window.location.href = data.authorization_url;
+                return;
             }
-        }
-
-        async function loadBrands() {
-            try {
-                const response = await fetch('/api/brands', {
-                    headers: {'Cookie': document.cookie}
-                });
-                if (response.ok) {
-                    brandsData = await response.json();
-                    const select = document.getElementById('connect-brand');
-                    select.innerHTML = brandsData.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
-                }
-            } catch (e) {
-                console.error('Failed to load brands:', e);
+            if (response.ok && data.manual) {
+                showBanner('warn', data.message || 'This platform uses manual publishing.');
+                return;
             }
+            showBanner('error', data.detail || data.message || 'Failed to start the connection.');
+        } catch (error) {
+            showBanner('error', error.message);
         }
+    }
 
-        function escapeHtml(value) {
-            return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[ch]));
+    async function submitConnect() {
+        const result = document.getElementById('connect-result');
+        const brandId = document.getElementById('connect-brand').value;
+        const username = document.getElementById('connect-username').value.trim();
+        const displayName = document.getElementById('connect-display-name').value.trim();
+        const remoteAccountId = document.getElementById('connect-remote-id').value.trim();
+        const mode = document.getElementById('connect-mode').value;
+        const submit = document.getElementById('connect-submit');
+
+        result.className = 'banner hidden';
+        if (!brandId || !username) {
+            result.className = 'banner banner-error';
+            result.textContent = 'Brand and account label are required.';
+            return;
         }
-
-        function renderAccounts(accounts) {
-            const tbody = document.getElementById('accounts-table-body');
-            tbody.innerHTML = '';
-
-            const statusColors = {
-                'configured': 'bg-green-100 text-green-700',
-                'authorized': 'bg-green-100 text-green-700',
-                'connected': 'bg-green-100 text-green-700',
-                'not_configured': 'bg-gray-100 text-gray-600',
-                'expired': 'bg-orange-100 text-orange-700',
-                'revoked': 'bg-red-100 text-red-700',
-                'manual': 'bg-orange-100 text-orange-700',
-                'connecting': 'bg-blue-100 text-blue-700',
-                'reconnecting': 'bg-blue-100 text-blue-700',
-            };
-
-            accounts.forEach(acc => {
-                const colorClass = statusColors[acc.authorization_status] || 'bg-gray-100 text-gray-600';
-                const brandName = brandsData.find(b => b.id === acc.brand_id)?.name || acc.brand_id;
-                const row = document.createElement('tr');
-                row.className = 'border-b border-gray-200 hover:bg-gray-50';
-                row.innerHTML = `
-                    <td class="px-6 py-4">${escapeHtml(acc.platform)}</td>
-                    <td class="px-6 py-4 font-medium text-gray-800">${escapeHtml(acc.display_name || acc.username || acc.id)}</td>
-                    <td class="px-6 py-4">${escapeHtml(brandName)}</td>
-                    <td class="px-6 py-4"><span class="px-2 py-1 rounded-full text-xs font-semibold ${colorClass}">${escapeHtml((acc.authorization_status || 'unknown').replace(/_/g, ' '))}</span></td>
-                    <td class="px-6 py-4">${escapeHtml(acc.publishing_mode)}</td>
-                    <td class="px-6 py-4">
-                        <button onclick="connectAccount('${acc.id}')" class="px-2 py-1 text-xs bg-blue-50 text-blue-600 rounded hover:bg-blue-100">Reconnect</button>
-                        <button onclick="toggleMode('${acc.id}', '${acc.publishing_mode}')" class="px-2 py-1 text-xs bg-green-50 text-green-600 rounded hover:bg-green-100">Toggle Mode</button>
-                        <button onclick="disconnectAccount('${acc.id}')" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100">Disconnect</button>
-                    </td>
-                `;
-                tbody.appendChild(row);
+        submit.disabled = true;
+        submit.textContent = 'Saving...';
+        try {
+            const body = new URLSearchParams({
+                platform: selectedPlatform,
+                brand_id: brandId,
+                username,
+                display_name: displayName,
+                remote_account_id: remoteAccountId,
+                publishing_mode: mode,
             });
-        }
-
-        async function connectAccount(accountId = null) {
-            if (accountId) {
-                // Reconnect existing account
-                try {
-                    const response = await fetch(`/api/accounts/${accountId}/connect`, {
-                        method: 'POST',
-                        headers: {'Cookie': document.cookie}
-                    });
-                    if (response.ok) {
-                        loadAccounts();
-                    } else {
-                        alert('Failed to reconnect account');
-                    }
-                } catch (e) {
-                    alert('Error: ' + e.message);
-                }
+            const response = await fetch('/api/accounts', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body,
+                credentials: 'include',
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                result.className = 'banner banner-error';
+                result.textContent = data.detail || 'Failed to create account.';
+                return;
+            }
+            const accountId = data.id || data.account_id;
+            const connectResponse = await fetch(`/api/accounts/${accountId}/connect`, {method: 'POST', credentials: 'include'});
+            const connectData = await connectResponse.json().catch(() => ({}));
+            if (connectResponse.ok && connectData.authorization_url) {
+                window.location.href = connectData.authorization_url;
+                return;
+            }
+            if (connectResponse.ok && connectData.manual) {
+                result.className = 'banner banner-warn';
+                result.textContent = connectData.message || 'Account saved in manual mode.';
             } else {
-                // Open connect modal for new account
-                document.getElementById('connect-modal').classList.remove('hidden');
+                result.className = 'banner banner-error';
+                result.textContent = connectData.detail || connectData.message || 'Account saved, but the connection could not start.';
             }
+            await loadAccounts();
+        } catch (error) {
+            result.className = 'banner banner-error';
+            result.textContent = error.message;
+        } finally {
+            submit.disabled = false;
+            submit.textContent = 'Connect';
         }
+    }
 
-        function closeConnectModal() {
-            document.getElementById('connect-modal').classList.add('hidden');
+    async function disconnectAccount(accountId) {
+        if (!confirm('Disconnect this account and delete its stored credentials?')) return;
+        const response = await fetch(`/api/accounts/${accountId}/disconnect`, {method: 'POST', credentials: 'include'});
+        if (response.ok) await loadAccounts();
+    }
+
+    async function toggleMode(accountId, currentMode) {
+        const newMode = currentMode === 'automatic' ? 'manual' : 'automatic';
+        const response = await fetch(`/api/accounts/${accountId}/mode`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: `mode=${newMode}`,
+            credentials: 'include',
+        });
+        if (response.ok) await loadAccounts();
+    }
+
+    function bulkQueue() {
+        try { return JSON.parse(sessionStorage.getItem('sbe_bulk_accounts') || '[]'); }
+        catch (_) { return []; }
+    }
+
+    function setBulkQueue(queue) {
+        if (queue.length) {
+            sessionStorage.setItem('sbe_bulk_accounts', JSON.stringify(queue));
+            sessionStorage.setItem('sbe_bulk_active', '1');
+        } else {
+            sessionStorage.removeItem('sbe_bulk_accounts');
+            sessionStorage.removeItem('sbe_bulk_active');
         }
+        renderBulkStatus();
+    }
 
-        async function submitConnect() {
-            const platform = document.getElementById('connect-platform').value;
-            const brandId = document.getElementById('connect-brand').value;
-            const mode = document.getElementById('connect-mode').value;
-            const username = document.getElementById('connect-username').value.trim();
-            const displayName = document.getElementById('connect-display-name').value.trim();
-            const resultDiv = document.getElementById('connect-result');
-            resultDiv.classList.add('hidden');
+    function renderBulkStatus() {
+        const queue = bulkQueue();
+        if (queue.length) {
+            showBanner('info', `Bulk connect in progress: ${queue.length} account(s) remaining.`);
+        }
+    }
 
-            if (!brandId) {
-                resultDiv.textContent = 'Please select a brand';
-                resultDiv.classList.remove('hidden');
-                resultDiv.classList.add('text-red-600');
+    async function startBulkConnect() {
+        const accounts = accountsData.length ? accountsData : (await (await fetch('/api/accounts', {credentials: 'include'})).json()).accounts || [];
+        const queue = accounts
+            .filter(a => !['connected', 'configured', 'authorized'].includes(a.authorization_status))
+            .filter(a => !['manual', 'tiktok'].includes(a.platform))
+            .map(a => a.id);
+        if (!queue.length) {
+            showBanner('success', 'All OAuth-capable accounts are already connected.');
+            return;
+        }
+        setBulkQueue(queue);
+        await connectNextBulk();
+    }
+
+    async function connectNextBulk() {
+        const queue = bulkQueue();
+        if (!queue.length) {
+            setBulkQueue([]);
+            showBanner('success', 'Bulk connection finished.');
+            await loadAccounts();
+            return;
+        }
+        const [accountId, ...rest] = queue;
+        setBulkQueue(rest);
+        try {
+            const response = await fetch(`/api/accounts/${accountId}/connect`, {method: 'POST', credentials: 'include'});
+            const data = await response.json().catch(() => ({}));
+            if (response.ok && data.authorization_url) {
+                window.location.href = data.authorization_url;
                 return;
             }
-            if (!username) {
-                resultDiv.textContent = 'Username / handle is required';
-                resultDiv.classList.remove('hidden');
-                resultDiv.classList.add('text-red-600');
-                return;
+            if (!response.ok) {
+                showBanner('warn', data.detail || 'Skipped an account that is not ready for OAuth.');
             }
-
-            try {
-                const createBody = new URLSearchParams({
-                    platform,
-                    brand_id: brandId,
-                    username,
-                    display_name: displayName,
-                    publishing_mode: mode,
-                });
-                const createResponse = await fetch('/api/accounts', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                    body: createBody.toString(),
-                    credentials: 'include',
-                });
-                if (!createResponse.ok) {
-                    let detail = 'Failed to create account';
-                    try {
-                        const err = await createResponse.json();
-                        if (err.detail) detail = err.detail;
-                    } catch (_) {}
-                    resultDiv.textContent = detail;
-                    resultDiv.classList.remove('hidden');
-                    resultDiv.classList.add('text-red-600');
-                    return;
-                }
-                const created = await createResponse.json();
-                const accountId = created.id || created.account_id;
-
-                // Initiate connection (real OAuth would redirect to provider)
-                const connectResponse = await fetch(`/api/accounts/${accountId}/connect`, {
-                    method: 'POST',
-                    credentials: 'include',
-                });
-
-                if (connectResponse.ok) {
-                    resultDiv.classList.add('hidden');
-                    document.getElementById('connect-username').value = '';
-                    document.getElementById('connect-display-name').value = '';
-                    closeConnectModal();
-                    await loadAccounts();
-                } else {
-                    resultDiv.textContent = 'Account saved, but connection could not be initiated';
-                    resultDiv.classList.remove('hidden');
-                    resultDiv.classList.add('text-red-600');
-                    await loadAccounts();
-                }
-            } catch (e) {
-                resultDiv.textContent = 'Error: ' + e.message;
-                resultDiv.classList.remove('hidden');
-                resultDiv.classList.add('text-red-600');
-            }
+        } catch (error) {
+            showBanner('warn', error.message);
         }
+        await connectNextBulk();
+    }
 
-        async function disconnectAccount(accountId) {
-            if (!confirm('Disconnect this account and clear stored credentials?')) return;
-            try {
-                const response = await fetch(`/api/accounts/${accountId}/disconnect`, {
-                    method: 'POST',
-                    credentials: 'include',
-                });
-                if (response.ok) {
-                    await loadAccounts();
-                } else {
-                    alert('Failed to disconnect account');
-                }
-            } catch (e) {
-                alert('Error: ' + e.message);
-            }
+    async function init() {
+        showOAuthBanner();
+        await loadBrands();
+        await loadAccounts();
+        renderBulkStatus();
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('bulk') === 'connect' || (sessionStorage.getItem('sbe_bulk_active') === '1' && bulkQueue().length)) {
+            await startBulkConnect();
         }
+    }
 
-        async function toggleMode(accountId, currentMode) {
-            const newMode = currentMode === 'automatic' ? 'manual' : 'automatic';
-            try {
-                const response = await fetch(`/api/accounts/${accountId}/mode`, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                    body: `mode=${newMode}`,
-                    credentials: 'include',
-                });
-                if (response.ok) {
-                    loadAccounts();
-                } else {
-                    alert('Failed to toggle mode');
-                }
-            } catch (e) {
-                alert('Error: ' + e.message);
-            }
-        }
-
-        // Load data on page load
-        loadBrands().then(loadAccounts);
-    </script>
-</body>
-</html>
+    init();
+</script>
+{% endblock %}

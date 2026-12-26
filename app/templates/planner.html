@@ -1,180 +1,211 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Planner - {{ app_name }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-    <style>body { font-family: 'Noto Sans', sans-serif; }</style>
-</head>
-<body class="bg-gray-50">
-    <nav class="bg-white shadow border-b border-gray-200">
-        <div class="max-w-7xl mx-auto px-4">
-            <div class="flex justify-between h-16 items-center">
-                <a href="/" class="font-bold text-xl text-gray-800">{{ app_name }}</a>
-                <div class="flex gap-4">
-                    <a href="/planner" class="text-sm font-semibold text-blue-600">Planner</a>
-                    <a href="/brands" class="text-sm text-gray-600 hover:text-blue-600">Brands</a>
-                    <a href="/accounts" class="text-sm text-gray-600 hover:text-blue-600">Accounts</a>
-                    <a href="/queue" class="text-sm text-gray-600 hover:text-blue-600">Queue</a>
-                    <a href="/settings" class="text-sm text-gray-600 hover:text-blue-600">Settings</a>
-                    <a href="/logout" class="text-sm text-red-600">Logout</a>
+{% extends "base.html" %}
+{% block title %}Planner - {{ app_name }}{% endblock %}
+{% block eyebrow %}Content studio{% endblock %}
+{% block page_title %}Planner{% endblock %}
+{% block topbar_actions %}
+<a href="/queue" class="btn btn-secondary">Open queue</a>
+<button id="refresh-btn" class="btn btn-primary">Refresh</button>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5 section-gap">
+    <div class="card lg:col-span-2">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Generate content now</h2>
+                <p class="card-subtitle">Pick a brand and topic. The format is selected automatically from the brand and topic rules.</p>
+            </div>
+        </div>
+        <div class="card-pad">
+            <form id="generate-form">
+                <div class="form-grid">
+                    <div class="field">
+                        <label class="label">Brand</label>
+                        <select id="gen-brand" class="select" required></select>
+                    </div>
+                    <div class="field">
+                        <label class="label">Topic</label>
+                        <select id="gen-topic" class="select">
+                            <option value="">Auto (first topic)</option>
+                        </select>
+                    </div>
                 </div>
-            </div>
-        </div>
-    </nav>
-
-    <div class="max-w-7xl mx-auto px-4 py-6">
-        <h1 class="text-2xl font-bold text-gray-800 mb-6">Content Planner</h1>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-            <div class="bg-white p-6 rounded shadow border border-gray-200">
-                <div class="text-gray-500 text-sm font-semibold uppercase">Planned Entries</div>
-                <div id="stat-plans" class="text-3xl font-bold mt-2">-</div>
-            </div>
-            <div class="bg-white p-6 rounded shadow border border-gray-200">
-                <div class="text-gray-500 text-sm font-semibold uppercase">Enabled Brands</div>
-                <div id="stat-brands" class="text-3xl font-bold mt-2">-</div>
-            </div>
-            <div class="bg-white p-6 rounded shadow border border-gray-200">
-                <div class="text-gray-500 text-sm font-semibold uppercase">Generate Content</div>
-                <form id="generate-form" class="mt-2 flex flex-wrap gap-2 items-center">
-                    <select id="gen-brand" required class="border border-gray-300 rounded px-2 py-1 text-sm"></select>
-                    <select id="gen-topic" class="border border-gray-300 rounded px-2 py-1 text-sm"></select>
-                    <button type="submit" id="gen-btn" class="bg-blue-600 text-white text-sm px-4 py-2 rounded hover:bg-blue-700">Generate Now</button>
-                </form>
-                <div id="gen-status" class="text-xs text-gray-600 mt-2"></div>
-            </div>
-        </div>
-
-        <div class="bg-white rounded shadow border border-gray-200 overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-                <h2 class="font-bold text-gray-800">Planned Content</h2>
-                <button id="refresh-btn" class="text-sm text-blue-600 hover:underline">Refresh</button>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-6 py-3 font-semibold text-gray-600">Brand</th>
-                            <th class="px-6 py-3 font-semibold text-gray-600">Topic</th>
-                            <th class="px-6 py-3 font-semibold text-gray-600">Date</th>
-                            <th class="px-6 py-3 font-semibold text-gray-600">Status</th>
-                            <th class="px-6 py-3 font-semibold text-gray-600">Created</th>
-                        </tr>
-                    </thead>
-                    <tbody id="plans-body" class="divide-y divide-gray-200">
-                        <tr><td colspan="5" class="px-6 py-4 text-gray-500">Loading...</td></tr>
-                    </tbody>
-                </table>
-            </div>
+                <div class="banner banner-info tiny">
+                    Content is created as a plan plus per-platform jobs. Media is rendered automatically; you can review, regenerate media, and approve in the queue.
+                </div>
+                <div class="flex flex-wrap items-center gap-3 mt-4">
+                    <button type="submit" id="gen-btn" class="btn btn-primary">Generate content</button>
+                    <span id="gen-status" class="text-sm muted"></span>
+                </div>
+            </form>
         </div>
     </div>
 
-    <script>
-        let brandsCache = [];
+    <div class="grid grid-cols-1 gap-4">
+        <div class="stat-card">
+            <div class="stat-label">Planned entries</div>
+            <div id="stat-plans" class="stat-value">—</div>
+            <div class="stat-hint">Across all brands</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Enabled brands</div>
+            <div id="stat-brands" class="stat-value">—</div>
+            <div class="stat-hint">Generating daily content</div>
+        </div>
+    </div>
+</div>
 
-        function escapeHtml(str) {
-            return String(str == null ? '' : str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        async function loadBrands() {
-            const res = await fetch('/api/brands');
-            if (!res.ok) return;
-            brandsCache = await res.json();
-            const enabled = brandsCache.filter(b => b.enabled);
-            document.getElementById('stat-brands').textContent = enabled.length;
-            const sel = document.getElementById('gen-brand');
-            sel.innerHTML = '';
-            brandsCache.forEach(b => {
-                const opt = document.createElement('option');
-                opt.value = b.id;
-                opt.textContent = b.name || b.id;
-                if (!b.enabled) opt.textContent += ' (disabled)';
-                sel.appendChild(opt);
-            });
-            populateTopics();
-        }
-
-        function populateTopics() {
-            const brandId = document.getElementById('gen-brand').value;
-            const brand = brandsCache.find(b => b.id === brandId);
-            const topicSel = document.getElementById('gen-topic');
-            topicSel.innerHTML = '<option value="">Auto (first topic)</option>';
-            const groups = (brand && brand.content && brand.content.topic_groups) || [];
-            groups.forEach(g => {
-                const opt = document.createElement('option');
-                opt.value = g;
-                opt.textContent = g;
-                topicSel.appendChild(opt);
-            });
-        }
-
-        async function loadPlans() {
-            const res = await fetch('/api/content-plans');
-            const body = document.getElementById('plans-body');
-            if (!res.ok) {
-                body.innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-red-600">Failed to load content plans</td></tr>';
-                return;
-            }
-            const data = await res.json();
-            const plans = data.plans || [];
-            document.getElementById('stat-plans').textContent = plans.length;
-            if (!plans.length) {
-                body.innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-gray-500">No planned content yet</td></tr>';
-                return;
-            }
-            body.innerHTML = plans.map(p => `
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Planned content</h2>
+            <p class="card-subtitle">Approval and publishing happen in the queue.</p>
+        </div>
+        <span class="badge badge-blue">Latest 200</span>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
                 <tr>
-                    <td class="px-6 py-4 font-medium text-gray-800">${escapeHtml(p.brand_name || p.brand_id)}</td>
-                    <td class="px-6 py-4">${escapeHtml(p.topic_id)}</td>
-                    <td class="px-6 py-4">${escapeHtml(p.schedule_date)}</td>
-                    <td class="px-6 py-4"><span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">${escapeHtml(p.status)}</span></td>
-                    <td class="px-6 py-4 text-gray-500">${escapeHtml(p.created_at)}</td>
-                </tr>`).join('');
-        }
+                    <th>Brand</th>
+                    <th>Content</th>
+                    <th>Format</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                </tr>
+            </thead>
+            <tbody id="plans-body">
+                <tr><td colspan="6" class="text-center muted">Loading…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
 
-        document.getElementById('gen-brand').addEventListener('change', populateTopics);
+{% block scripts %}
+<script>
+    let brandsCache = [];
+    let topicsCache = {};
 
-        document.getElementById('generate-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('gen-btn');
-            const status = document.getElementById('gen-status');
-            const brandId = document.getElementById('gen-brand').value;
-            const topicId = document.getElementById('gen-topic').value;
-            btn.disabled = true;
-            status.textContent = 'Generating...';
-            try {
-                const params = new URLSearchParams({ brand_id: brandId });
-                if (topicId) params.set('topic_id', topicId);
-                const res = await fetch('/api/generate', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: params
-                });
-                const data = await res.json();
-                if (!res.ok) {
-                    status.textContent = data.detail || 'Generation failed';
-                } else {
-                    status.textContent = `Generated ${data.plan_id || ''} (${data.jobs_created} job(s))`;
-                    await loadPlans();
-                }
-            } catch (err) {
-                status.textContent = 'Request failed';
-            } finally {
-                btn.disabled = false;
-            }
+    function escapeHtml(str) {
+        return String(str == null ? '' : str).replace(/[&<>"']/g, (ch) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+    }
+
+    async function loadBrands() {
+        const [brandRes, topicRes] = await Promise.all([
+            fetch('/api/brands'),
+            fetch('/api/topics'),
+        ]);
+        if (!brandRes.ok) return;
+        brandsCache = await brandRes.json();
+        if (topicRes.ok) topicsCache = await topicRes.json();
+        document.getElementById('stat-brands').textContent = brandsCache.filter(b => b.enabled).length;
+        const select = document.getElementById('gen-brand');
+        select.innerHTML = '';
+        brandsCache.forEach(brand => {
+            const option = document.createElement('option');
+            option.value = brand.id;
+            option.textContent = brand.enabled ? brand.name : `${brand.name} (disabled)`;
+            select.appendChild(option);
         });
+        populateTopics();
+    }
 
-        document.getElementById('refresh-btn').addEventListener('click', loadPlans);
+    function populateTopics() {
+        const brandId = document.getElementById('gen-brand').value;
+        const brand = brandsCache.find(b => b.id === brandId);
+        const select = document.getElementById('gen-topic');
+        select.innerHTML = '<option value="">Auto (first topic)</option>';
+        const groups = (brand && brand.content && brand.content.topic_groups) || [];
+        const topicGroups = (topicsCache && topicsCache.topic_groups) || {};
+        groups.forEach(groupName => {
+            const group = topicGroups[groupName];
+            if (!group) return;
+            const optgroup = document.createElement('optgroup');
+            optgroup.label = groupName.replace(/_/g, ' ');
+            (group.topics || []).forEach(topic => {
+                const topicId = topic.topic_id || groupName;
+                const option = document.createElement('option');
+                option.value = topicId;
+                option.textContent = topic.title || topicId;
+                optgroup.appendChild(option);
+            });
+            select.appendChild(optgroup);
+        });
+    }
 
-        loadBrands().then(loadPlans);
-    </script>
-</body>
-</html>
+    async function loadPlans() {
+        const response = await fetch('/api/content-plans');
+        const body = document.getElementById('plans-body');
+        if (!response.ok) {
+            body.innerHTML = '<tr><td colspan="6" class="text-center text-red-600">Failed to load content plans</td></tr>';
+            return;
+        }
+        const data = await response.json();
+        const plans = data.plans || [];
+        document.getElementById('stat-plans').textContent = plans.length;
+        if (!plans.length) {
+            body.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-state-title">No planned content yet</div><p class="muted">Generate your first post above.</p></div></td></tr>';
+            return;
+        }
+        body.innerHTML = plans.map(plan => `
+            <tr>
+                <td class="font-semibold">${escapeHtml(plan.brand_name || plan.brand_id)}</td>
+                <td>
+                    <div class="font-medium">${escapeHtml(plan.headline || plan.topic_id)}</div>
+                    <div class="tiny muted">${escapeHtml(plan.topic_id)}</div>
+                </td>
+                <td><span class="badge badge-gray">${escapeHtml(plan.content_format || plan.format_id || 'question')}</span></td>
+                <td>${escapeHtml(plan.schedule_date)}</td>
+                <td><span class="badge badge-blue">${escapeHtml(plan.status)}</span></td>
+                <td class="tiny muted">${escapeHtml(plan.created_at)}</td>
+            </tr>
+        `).join('');
+    }
+
+    document.getElementById('gen-brand').addEventListener('change', populateTopics);
+    document.getElementById('generate-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = document.getElementById('gen-btn');
+        const status = document.getElementById('gen-status');
+        const brandId = document.getElementById('gen-brand').value;
+        const topicId = document.getElementById('gen-topic').value;
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner"></span> Generating…';
+        status.textContent = '';
+        try {
+            const params = new URLSearchParams({brand_id: brandId});
+            if (topicId) params.set('topic_id', topicId);
+            const response = await fetch('/api/generate', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: params,
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                status.textContent = data.detail || 'Generation failed';
+                status.className = 'text-sm text-red-600';
+            } else if (!data.created) {
+                status.textContent = 'Already generated for this brand and topic today.';
+                status.className = 'text-sm text-amber-600';
+            } else {
+                status.textContent = `Created ${data.jobs_created} job(s).`;
+                status.className = 'text-sm text-emerald-600';
+                await loadPlans();
+            }
+        } catch (error) {
+            status.textContent = 'Request failed';
+            status.className = 'text-sm text-red-600';
+        } finally {
+            button.disabled = false;
+            button.textContent = 'Generate content';
+        }
+    });
+
+    document.getElementById('refresh-btn').addEventListener('click', loadPlans);
+    loadBrands().then(loadPlans);
+</script>
+{% endblock %}

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name|default('Social Brand Engine') }}{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=3">
+    {% block head %}{% endblock %}
+</head>
+<body class="app-body">
+    {% set path = request.url.path %}
+    <div class="app-shell">
+        <aside class="app-sidebar">
+            <a class="app-brand" href="/">
+                <span class="app-brand-mark">S</span>
+                <span>
+                    <span class="app-brand-name">{{ app_name|default('Social Brand Engine') }}</span>
+                    <span class="app-brand-sub">Automation studio</span>
+                </span>
+            </a>
+
+            <nav class="app-nav">
+                <a href="/" class="app-nav-link {% if path == '/' %}is-active{% endif %}">
+                    <span class="nav-icon">◫</span><span>Dashboard</span>
+                </a>
+                <a href="/planner" class="app-nav-link {% if path == '/planner' %}is-active{% endif %}">
+                    <span class="nav-icon">✎</span><span>Planner</span>
+                </a>
+                <a href="/queue" class="app-nav-link {% if path == '/queue' %}is-active{% endif %}">
+                    <span class="nav-icon">☰</span><span>Queue</span>
+                </a>
+                <a href="/accounts" class="app-nav-link {% if path == '/accounts' %}is-active{% endif %}">
+                    <span class="nav-icon">◎</span><span>Accounts</span>
+                </a>
+                <a href="/brands" class="app-nav-link {% if path == '/brands' %}is-active{% endif %}">
+                    <span class="nav-icon">◆</span><span>Brands</span>
+                </a>
+                <a href="/settings" class="app-nav-link {% if path == '/settings' %}is-active{% endif %}">
+                    <span class="nav-icon">⚙</span><span>Settings</span>
+                </a>
+            </nav>
+
+            <div class="app-sidebar-footer">
+                <div class="sidebar-note">
+                    <span class="sidebar-note-title">Mode</span>
+                    <span class="sidebar-note-value">{{ mode|default('review') }}</span>
+                </div>
+                <a href="/logout" class="app-logout">Log out</a>
+            </div>
+        </aside>
+
+        <main class="app-main">
+            <header class="app-topbar">
+                <div>
+                    <div class="page-eyebrow">{% block eyebrow %}Workspace{% endblock %}</div>
+                    <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+                </div>
+                <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
+            </header>
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

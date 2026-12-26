@@ -1,89 +1,222 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ app_name }} - Dashboard</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Noto Sans', sans-serif; }
-    </style>
-</head>
-<body class="bg-gray-50 text-gray-900">
-    <nav class="bg-white shadow border-b border-gray-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16">
-                <div class="flex items-center gap-4">
-                    <div class="flex-shrink-0 flex items-center gap-2">
-                        <div class="w-8 h-8 rounded bg-blue-600 flex items-center justify-center text-white font-bold">S</div>
-                        <span class="font-bold text-lg text-gray-800">{{ app_name }}</span>
-                    </div>
-                    <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">{{ mode }}</span>
-                </div>
-                <div class="flex items-center gap-4">
-                    <a href="/logout" class="text-sm text-red-600 hover:text-red-800">Logout</a>
-                </div>
+{% extends "base.html" %}
+{% block title %}Dashboard - {{ app_name }}{% endblock %}
+{% block eyebrow %}Overview{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block topbar_actions %}
+<a href="/planner" class="btn btn-secondary">Planner</a>
+<a href="/queue" class="btn btn-primary">Queue ({{ queue_size }})</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid-stats section-gap">
+    <div class="stat-card">
+        <div class="stat-label">Active brands</div>
+        <div class="stat-value">{{ active_brands }}</div>
+        <div class="stat-hint">Generating daily content</div>
+    </div>
+    <a href="/accounts" class="stat-card">
+        <div class="stat-label">Connected accounts</div>
+        <div class="stat-value">{{ connected_accounts }}<span class="text-base font-medium text-slate-400"> / {{ total_accounts }}</span></div>
+        <div class="stat-hint">OAuth-ready destinations</div>
+    </a>
+    <div class="stat-card">
+        <div class="stat-label">Published today</div>
+        <div class="stat-value">{{ published_today }}</div>
+        <div class="stat-hint">Automatic + manual</div>
+    </div>
+    <a href="/queue?review=pending" class="stat-card">
+        <div class="stat-label">Pending Review</div>
+        <div class="stat-value {% if pending_review %}text-amber-600{% else %}text-emerald-600{% endif %}">{{ pending_review }}</div>
+        <div class="stat-hint">Approve before publishing</div>
+    </a>
+    <a href="/queue" class="stat-card">
+        <div class="stat-label">Action Required</div>
+        <div class="stat-value {% if action_required %}text-orange-600{% else %}text-emerald-600{% endif %}">{{ action_required }}</div>
+        <div class="stat-hint">Auth or manual fallback</div>
+    </a>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-5 section-gap">
+    <div class="card xl:col-span-1">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Generate Content Now</h2>
+                <p class="card-subtitle">Create today's plan and jobs without waiting.</p>
             </div>
         </div>
-    </nav>
-
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div class="flex justify-between items-center mb-6">
-            <h1 class="text-2xl font-bold text-gray-800">Dashboard</h1>
-            <div class="flex gap-2">
-                <a href="/brands" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Brands</a>
-                <a href="/queue" class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50">Queue</a>
-            </div>
-        </div>
-
-        <!-- Stats -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <div class="bg-white p-6 rounded shadow border border-gray-200">
-                <div class="text-gray-500 text-sm uppercase tracking-wider font-semibold">Active Brands</div>
-                <div class="text-3xl font-bold mt-2">{{ active_brands }}</div>
-            </div>
-            <div class="bg-white p-6 rounded shadow border border-gray-200">
-                <div class="text-gray-500 text-sm uppercase tracking-wider font-semibold">Connected Accounts</div>
-                <div class="text-3xl font-bold mt-2">35</div>
-            </div>
-            <div class="bg-white p-6 rounded shadow border border-gray-200">
-                <div class="text-gray-500 text-sm uppercase tracking-wider font-semibold">Published Today</div>
-                <div class="text-3xl font-bold mt-2">42</div>
-            </div>
-            <div class="bg-white p-6 rounded shadow border border-gray-200">
-                <div class="text-gray-500 text-sm uppercase tracking-wider font-semibold">Action Required</div>
-                <div class="text-3xl font-bold mt-2 text-orange-600">2</div>
-            </div>
-        </div>
-
-        <!-- Brands List -->
-        <div class="bg-white rounded shadow border border-gray-200 overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-200">
-                <h2 class="text-lg font-bold text-gray-800">Brands</h2>
-            </div>
-            <div class="divide-y divide-gray-200">
-                {% for brand in brands %}
-                <div class="px-6 py-4 flex items-center justify-between">
-                    <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 rounded bg-gray-200 flex items-center justify-center text-gray-600 font-medium text-sm">
-                            {{ brand.name[0] }}
-                        </div>
-                        <div>
-                            <div class="font-semibold text-gray-800">{{ brand.name }}</div>
-                            <div class="text-sm text-gray-500">{{ brand.description[:60] }}...</div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3 text-sm">
-                        <span class="px-2 py-1 rounded-full {% if brand.enabled %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-600{% endif %}">
-                            {% if brand.enabled %}Running{% else %}Disabled{% endif %}
-                        </span>
-                        <a href="/brands" class="text-blue-600 hover:text-blue-800">Edit</a>
-                    </div>
+        <div class="card-pad">
+            <form id="quick-generate-form">
+                <div class="field">
+                    <label class="label">Brand</label>
+                    <select id="quick-brand" class="select">
+                        {% for brand in brands if brand.enabled %}
+                        <option value="{{ brand.id }}">{{ brand.name }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
-                {% endfor %}
-            </div>
+                <div class="field">
+                    <label class="label">Topic</label>
+                    <select id="quick-topic" class="select">
+                        <option value="">Auto (first topic)</option>
+                    </select>
+                </div>
+                <button type="submit" id="quick-generate-btn" class="btn btn-primary w-full">Generate content</button>
+            </form>
+            <div id="quick-generate-status" class="text-sm muted mt-3"></div>
         </div>
     </div>
-</body>
-</html>
+
+    <div class="card xl:col-span-2">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Recent Content</h2>
+                <p class="card-subtitle">Latest generated posts with review and copy actions.</p>
+            </div>
+            <a href="/queue" class="btn btn-sm btn-secondary">Open queue</a>
+        </div>
+        <div>
+            {% if recent_jobs %}
+            {% for job in recent_jobs %}
+            <div class="recent-row">
+                {% if job.media_path %}
+                <img src="/api/queue/{{ job.job_id }}/download-media" alt="" class="thumb">
+                {% else %}
+                <div class="thumb grid place-items-center text-xs text-slate-400">No media</div>
+                {% endif %}
+                <div class="min-w-0 flex-1">
+                    <div class="tiny muted">{{ job.brand_name }} · {{ job.content_format or 'question' }} · {{ job.platform }}</div>
+                    <div class="font-semibold truncate">{{ job.headline or 'No headline' }}</div>
+                    <div class="flex flex-wrap gap-1 mt-1">
+                        <span class="badge badge-gray">{{ job.state | replace('_', ' ') }}</span>
+                        {% if job.review_status == 'approved' %}
+                        <span class="badge badge-green">Approved</span>
+                        {% elif job.review_status == 'rejected' %}
+                        <span class="badge badge-red">Rejected</span>
+                        {% else %}
+                        <span class="badge badge-amber">Review pending</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-1">
+                    <button type="button" onclick="copyRecent(this)" data-caption="{{ job.caption or job.headline or '' }}" class="btn btn-sm btn-secondary">Copy</button>
+                    {% if job.review_status and job.review_status != 'approved' %}
+                    <button type="button" onclick="approveRecent(this, '{{ job.job_id }}')" class="btn btn-sm btn-success">Approve</button>
+                    {% endif %}
+                    <a href="/queue?job={{ job.job_id }}" class="btn btn-sm btn-secondary">Open</a>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-title">No content generated yet</div>
+                <p class="muted">Use Generate Content Now to create your first post.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Brands</h2>
+            <p class="card-subtitle">Enable, disable, or edit brand configuration.</p>
+        </div>
+        <a href="/brands" class="btn btn-sm btn-secondary">Manage brands</a>
+    </div>
+    <div>
+        {% for brand in brands %}
+        <div class="recent-row">
+            <div class="platform-mark platform-manual" style="background:linear-gradient(140deg,#4f46e5,#0891b2)">{{ brand.name[0] }}</div>
+            <div class="min-w-0 flex-1">
+                <div class="font-semibold">{{ brand.name }}</div>
+                <div class="tiny muted truncate">{{ brand.description[:100] }}{% if brand.description and brand.description|length > 100 %}…{% endif %}</div>
+            </div>
+            <span class="badge {% if brand.enabled %}badge-green{% else %}badge-gray{% endif %}"><span class="dot"></span>{% if brand.enabled %}Running{% else %}Disabled{% endif %}</span>
+            <a href="/brands" class="btn btn-sm btn-secondary">Edit</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const dashboardBrands = {{ brands | tojson }};
+    const dashboardTopicGroups = {{ topic_groups | tojson }};
+
+    function populateQuickTopics() {
+        const brandId = document.getElementById('quick-brand').value;
+        const brand = dashboardBrands.find(b => b.id === brandId);
+        const select = document.getElementById('quick-topic');
+        select.innerHTML = '<option value="">Auto (first topic)</option>';
+        const groups = (brand && brand.content && brand.content.topic_groups) || [];
+        groups.forEach(groupName => {
+            const group = dashboardTopicGroups[groupName];
+            if (!group) return;
+            const optgroup = document.createElement('optgroup');
+            optgroup.label = groupName.replace(/_/g, ' ');
+            (group.topics || []).forEach(topic => {
+                const topicId = topic.topic_id || groupName;
+                const option = document.createElement('option');
+                option.value = topicId;
+                option.textContent = topic.title || topicId;
+                optgroup.appendChild(option);
+            });
+            select.appendChild(optgroup);
+        });
+    }
+
+    async function copyRecent(button) {
+        await navigator.clipboard.writeText(button.getAttribute('data-caption') || '');
+        const original = button.textContent;
+        button.textContent = 'Copied';
+        setTimeout(() => { button.textContent = original; }, 1200);
+    }
+
+    async function approveRecent(button, jobId) {
+        const response = await fetch(`/api/queue/${jobId}/approve`, {method: 'POST'});
+        if (response.ok) {
+            button.textContent = 'Approved';
+            button.disabled = true;
+        }
+    }
+
+    document.getElementById('quick-brand').addEventListener('change', populateQuickTopics);
+    document.getElementById('quick-generate-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = document.getElementById('quick-generate-btn');
+        const status = document.getElementById('quick-generate-status');
+        const brandId = document.getElementById('quick-brand').value;
+        const topicId = document.getElementById('quick-topic').value;
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner"></span> Generating…';
+        status.textContent = '';
+        try {
+            const params = new URLSearchParams({brand_id: brandId});
+            if (topicId) params.set('topic_id', topicId);
+            const response = await fetch('/api/generate', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: params,
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                status.textContent = data.detail || 'Generation failed';
+            } else if (!data.created) {
+                status.textContent = 'Already generated for this brand and topic today.';
+            } else {
+                status.textContent = `Created ${data.jobs_created} job(s). Refreshing…`;
+                setTimeout(() => window.location.reload(), 700);
+            }
+        } catch (error) {
+            status.textContent = 'Request failed';
+        } finally {
+            button.disabled = false;
+            button.textContent = 'Generate content';
+        }
+    });
+
+    populateQuickTopics();
+</script>
+{% endblock %}

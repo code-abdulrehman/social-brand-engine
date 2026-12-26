@@ -35,6 +35,8 @@ from pydantic import BaseModel, Field
 
 from app.database import get_db, init_db, seed_topics, seed_brands
 from app.worker import worker, WorkerState
+from app import oauth
+from app.credentials import CredentialError, store_credentials
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
@@ -88,11 +90,15 @@ class Settings(BaseModel):
 
 def load_settings() -> Settings:
     data = load_yaml(CONFIG_DIR / "settings.yaml")
+    automation_enabled = data.get("automation", {}).get("enabled", True)
+    env_automation = os.getenv("AUTOMATION_ENABLED")
+    if env_automation is not None:
+        automation_enabled = env_automation.strip().lower() in ("1", "true", "yes", "on")
     return Settings(
         app_name=data.get("app", {}).get("name", "Social Brand Engine"),
         timezone=data.get("app", {}).get("timezone", "UTC"),
         mode=data.get("app", {}).get("mode", "review"),
-        automation_enabled=data.get("automation", {}).get("enabled", True),
+        automation_enabled=automation_enabled,
         worker_concurrency=data.get("automation", {}).get("worker_concurrency", 1),
         queue_interval_seconds=data.get("automation", {}).get("queue_interval_seconds", 30),
         content_buffer_days=data.get("automation", {}).get("content_buffer_days", 7),
@@ -212,7 +218,7 @@ async def lifespan(app: FastAPI):
     await ai_client.initialize()
     await media_renderer.initialize()
     await publishing_manager.initialize()
-    await discord_notifier.initialize()
+    await discord_notifier.initialize(settings)
 
     worker.set_app_state(app_state)
     asyncio.create_task(worker.start())
@@ -231,9 +237,24 @@ async def health():
     return {"status": "ok", "mode": app_state.get("settings", Settings()).mode, "worker_running": worker.is_running()}
 
 
+@app.get("/media/{filename}")
+async def public_media(filename: str):
+    """Serve generated media for platforms that require public URLs."""
+    from app.media import media_renderer
+
+    allowed_suffixes = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".mov", ".m4v", ".webm"}
+    if Path(filename).name != filename or Path(filename).suffix.lower() not in allowed_suffixes:
+        raise HTTPException(status_code=404, detail="Media not found")
+    file_path = media_renderer.output_dir / filename
+    if not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Media not found")
+    return FileResponse(str(file_path))
+
+
 @app.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request):
-    return templates.TemplateResponse("login.html", {"request": request, "error": None})
+    settings: Settings = app_state.get("settings", Settings())
+    return templates.TemplateResponse("login.html", {"request": request, "error": None, "app_name": settings.app_name})
 
 
 @app.post("/login")
@@ -271,43 +292,121 @@ async def dashboard(request: Request, user: dict = Depends(require_auth)):
     brands = app_state.get("brands", [])
     settings: Settings = app_state.get("settings", Settings())
     active_brands = [b for b in brands if b.get("enabled")]
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    with get_db() as conn:
+        connected_accounts = conn.execute(
+            """SELECT COUNT(*) AS c FROM social_accounts
+               WHERE authorization_status IN ('configured', 'authorized', 'connected')"""
+        ).fetchone()["c"]
+        published_today = conn.execute(
+            "SELECT COUNT(*) AS c FROM published_posts WHERE date(published_at) = ?", (today,)
+        ).fetchone()["c"]
+        action_required = conn.execute(
+            """SELECT COUNT(*) AS c FROM publishing_jobs
+               WHERE state IN ('authentication_required', 'manual_publishing_required', 'failed')"""
+        ).fetchone()["c"]
+        pending_review = conn.execute(
+            """SELECT COUNT(*) AS c FROM publishing_jobs pj
+               JOIN master_content mc ON pj.master_content_id = mc.id
+               WHERE mc.review_status = 'pending'
+               AND pj.state NOT IN ('cancelled', 'published_automatically', 'published_manually')"""
+        ).fetchone()["c"]
+        total_accounts = conn.execute("SELECT COUNT(*) AS c FROM social_accounts").fetchone()["c"]
+        recent_jobs = conn.execute(
+            """SELECT pj.id as job_id, pj.caption, pj.state, pj.platform, pj.language_code,
+                      pj.media_path, pj.created_at, b.name as brand_name,
+                      mc.headline, mc.format_id as content_format, mc.review_status
+               FROM publishing_jobs pj
+               JOIN brands b ON pj.brand_id = b.id
+               LEFT JOIN master_content mc ON pj.master_content_id = mc.id
+               ORDER BY pj.created_at DESC
+               LIMIT 8"""
+        ).fetchall()
     return templates.TemplateResponse("dashboard.html", {
         "request": request,
         "user": user,
         "app_name": settings.app_name,
         "mode": settings.mode,
         "active_brands": len(active_brands),
+        "connected_accounts": connected_accounts,
+        "total_accounts": total_accounts,
+        "published_today": published_today,
+        "action_required": action_required,
+        "pending_review": pending_review,
+        "queue_size": worker.queue_size(),
         "brands": brands,
+        "topic_groups": app_state.get("topics", {}).get("topic_groups", {}),
+        "recent_jobs": [dict(row) for row in recent_jobs],
     })
 
 
 @app.get("/brands", response_class=HTMLResponse)
 async def brands_page(request: Request, user: dict = Depends(require_auth)):
     brands = app_state.get("brands", [])
-    return templates.TemplateResponse("brands.html", {"request": request, "user": user, "brands": brands})
+    settings: Settings = app_state.get("settings", Settings())
+    return templates.TemplateResponse("brands.html", {
+        "request": request, "user": user, "brands": brands,
+        "app_name": settings.app_name, "mode": settings.mode,
+    })
 
 
 @app.get("/accounts", response_class=HTMLResponse)
 async def accounts_page(request: Request, user: dict = Depends(require_auth)):
-    return templates.TemplateResponse("accounts.html", {"request": request, "user": user})
+    settings: Settings = app_state.get("settings", Settings())
+    return templates.TemplateResponse("accounts.html", {
+        "request": request, "user": user,
+        "app_name": settings.app_name, "mode": settings.mode,
+        "platforms": app_state.get("platforms", {}).get("platforms", []),
+    })
 
 
 @app.get("/planner", response_class=HTMLResponse)
 async def planner_page(request: Request, user: dict = Depends(require_auth)):
     topics = app_state.get("topics", {})
     brands = app_state.get("brands", [])
-    return templates.TemplateResponse("planner.html", {"request": request, "user": user, "topics": topics, "brands": brands})
+    settings: Settings = app_state.get("settings", Settings())
+    return templates.TemplateResponse("planner.html", {
+        "request": request, "user": user, "topics": topics, "brands": brands,
+        "app_name": settings.app_name, "mode": settings.mode,
+    })
 
 
 @app.get("/queue", response_class=HTMLResponse)
 async def queue_page(request: Request, user: dict = Depends(require_auth)):
-    return templates.TemplateResponse("queue.html", {"request": request, "user": user})
+    settings: Settings = app_state.get("settings", Settings())
+    return templates.TemplateResponse("queue.html", {
+        "request": request, "user": user,
+        "app_name": settings.app_name, "mode": settings.mode,
+    })
 
 
 @app.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request, user: dict = Depends(require_auth)):
     settings: Settings = app_state.get("settings", Settings())
-    return templates.TemplateResponse("settings.html", {"request": request, "user": user, "settings": settings})
+    from app.ai import ai_client
+
+    ai_status = await ai_client.get_status()
+    from app.notifications import discord_notifier
+
+    notification_status = discord_notifier.status()
+    oauth_providers = {
+        provider: {
+            "name": config["name"],
+            "configured": not oauth.missing_configuration(provider),
+            "missing_env": oauth.missing_configuration(provider),
+        }
+        for provider, config in oauth.PROVIDERS.items()
+    }
+    return templates.TemplateResponse("settings.html", {
+        "request": request,
+        "user": user,
+        "settings": settings,
+        "app_name": settings.app_name,
+        "mode": settings.mode,
+        "ai_status": ai_status,
+        "notification_status": notification_status,
+        "oauth_providers": oauth_providers,
+    })
 
 
 @app.api_route("/api/reload-config", methods=["GET", "POST"])
@@ -345,6 +444,49 @@ async def api_stats(user: dict = Depends(require_auth)):
         "worker_running": worker.is_running(),
         "queue_size": worker.queue_size(),
     }
+
+
+@app.get("/api/ai/status")
+async def api_ai_status(user: dict = Depends(require_auth)):
+    from app.ai import ai_client
+
+    return await ai_client.get_status()
+
+
+@app.get("/api/notifications/status")
+async def api_notifications_status(user: dict = Depends(require_auth)):
+    from app.notifications import discord_notifier
+
+    return discord_notifier.status()
+
+
+@app.post("/api/notifications/test")
+async def api_notifications_test(user: dict = Depends(require_auth)):
+    from app.notifications import discord_notifier
+
+    success = await discord_notifier.send_test()
+    return {"status": "ok" if success else "error", **discord_notifier.status()}
+
+
+@app.post("/api/notifications/reset-dedup")
+async def api_notifications_reset_dedup(user: dict = Depends(require_auth)):
+    from app.notifications import discord_notifier
+
+    removed = discord_notifier.reset_dedup()
+    return {"status": "ok", "removed": removed, **discord_notifier.status()}
+
+
+@app.get("/api/oauth/status")
+async def api_oauth_status(user: dict = Depends(require_auth)):
+    providers = {}
+    for provider, config in oauth.PROVIDERS.items():
+        missing = oauth.missing_configuration(provider)
+        providers[provider] = {
+            "name": config["name"],
+            "configured": not missing,
+            "missing_env": missing,
+        }
+    return {"providers": providers}
 
 
 # Brand management routes
@@ -433,8 +575,8 @@ async def api_save_brand(brand_id: str, brand_data: dict, user: dict = Depends(r
 # Account connection routes
 
 @app.post("/api/accounts/{account_id}/connect")
-async def api_connect_account(account_id: str, user: dict = Depends(require_auth)):
-    """Initiate OAuth connection for an account."""
+async def api_connect_account(account_id: str, request: Request, user: dict = Depends(require_auth)):
+    """Initiate a config-gated OAuth connection for an account."""
     with get_db() as conn:
         account = conn.execute(
             "SELECT * FROM social_accounts WHERE id = ?", (account_id,)
@@ -442,17 +584,135 @@ async def api_connect_account(account_id: str, user: dict = Depends(require_auth
         if not account:
             raise HTTPException(status_code=404, detail="Account not found")
 
+    provider = oauth.provider_for_platform(account["platform"], app_state.get("platforms", {}))
+    if provider is None:
+        return {
+            "status": "manual",
+            "manual": True,
+            "message": (
+                "This platform uses manual publishing. Download the package from the queue, "
+                "publish it yourself, then mark the job as manually published."
+            ),
+        }
+    if provider not in oauth.PROVIDERS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"OAuth provider '{provider}' is not supported yet for {account['platform']}.",
+        )
+
+    missing = oauth.missing_configuration(provider)
+    if missing:
+        provider_name = oauth.PROVIDERS[provider]["name"]
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"{provider_name} OAuth is not configured. "
+                f"Set {', '.join(missing)} in the environment."
+            ),
+        )
+
+    redirect_uri = oauth.redirect_uri_for(provider, request)
+    try:
+        state = oauth.sign_state(account_id, account["platform"], provider)
+        authorization_url = oauth.authorization_url(
+            provider, account["platform"], state, redirect_uri
+        )
+    except oauth.OAuthConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    with get_db() as conn:
         conn.execute(
             "UPDATE social_accounts SET authorization_status = 'connecting', updated_at = ? WHERE id = ?",
             (datetime.now(timezone.utc).isoformat(), account_id),
         )
 
     return {
-        "status": "ok",
-        "message": f"OAuth connection initiated for {account['platform']}",
+        "status": "redirect",
+        "provider": provider,
         "platform": account["platform"],
         "account_id": account_id,
+        "authorization_url": authorization_url,
     }
+
+
+@app.get("/api/oauth/callback")
+async def oauth_callback(
+    request: Request,
+    code: Optional[str] = None,
+    state: Optional[str] = None,
+    error: Optional[str] = None,
+    error_description: Optional[str] = None,
+):
+    """Complete an OAuth flow and persist encrypted credentials."""
+    import urllib.parse
+
+    def fail(message: str) -> RedirectResponse:
+        query = urllib.parse.urlencode({"oauth": "error", "message": message})
+        return RedirectResponse(url=f"/accounts?{query}", status_code=status.HTTP_302_FOUND)
+
+    if error:
+        return fail(error_description or error)
+    if not code or not state:
+        return fail("OAuth callback is missing the authorization code or state.")
+
+    try:
+        payload = oauth.verify_state(state)
+    except ValueError as exc:
+        return fail(str(exc))
+
+    account_id = payload["account_id"]
+    platform = payload["platform"]
+    provider = payload["provider"]
+
+    with get_db() as conn:
+        account = conn.execute(
+            "SELECT * FROM social_accounts WHERE id = ?", (account_id,)
+        ).fetchone()
+    if not account:
+        return fail("The account for this OAuth request no longer exists.")
+    if account["platform"] != platform:
+        return fail("OAuth state does not match the account platform.")
+    expected_provider = oauth.provider_for_platform(platform, app_state.get("platforms", {}))
+    if expected_provider != provider:
+        return fail("OAuth provider does not match the account platform configuration.")
+
+    redirect_uri = oauth.redirect_uri_for(provider, request)
+    try:
+        token_data = await oauth.exchange_code(provider, platform, code, redirect_uri)
+        store_credentials(account_id, "oauth_token", token_data)
+    except (oauth.OAuthError, oauth.OAuthConfigError, CredentialError) as exc:
+        with get_db() as conn:
+            conn.execute(
+                "UPDATE social_accounts SET authorization_status = 'not_configured', updated_at = ? WHERE id = ?",
+                (datetime.now(timezone.utc).isoformat(), account_id),
+            )
+        return fail(str(exc))
+
+    now = datetime.now(timezone.utc)
+    expires_at = None
+    try:
+        if token_data.get("expires_in"):
+            expires_at = (now + timedelta(seconds=int(token_data["expires_in"]))).isoformat()
+    except (TypeError, ValueError):
+        expires_at = None
+
+    scope_value = token_data.get("scope")
+    if isinstance(scope_value, list):
+        scopes = ",".join(str(s) for s in scope_value)
+    else:
+        scopes = scope_value or ",".join(token_data.get("requested_scopes", []))
+    token_reference = f"{provider}:{platform}:{account_id}"
+    with get_db() as conn:
+        conn.execute(
+            """UPDATE social_accounts
+               SET authorization_status = 'connected', granted_scopes = ?,
+                   token_expires_at = ?, token_reference = ?, updated_at = ?
+               WHERE id = ?""",
+            (scopes, expires_at, token_reference, now.isoformat(), account_id),
+        )
+
+    await worker.resume_jobs_for_account(account_id)
+    return RedirectResponse(url="/accounts?oauth=connected", status_code=status.HTTP_302_FOUND)
 
 
 @app.post("/api/accounts")
@@ -461,6 +721,7 @@ async def api_create_account(
     brand_id: str = Form(...),
     username: str = Form(...),
     display_name: Optional[str] = Form(None),
+    remote_account_id: Optional[str] = Form(None),
     publishing_mode: str = Form("automatic"),
     user: dict = Depends(require_auth),
 ):
@@ -477,6 +738,7 @@ async def api_create_account(
     if not clean_username:
         raise HTTPException(status_code=400, detail="Username is required")
     clean_display_name = (display_name or "").strip()
+    clean_remote_id = (remote_account_id or "").strip()
 
     account_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
@@ -492,15 +754,16 @@ async def api_create_account(
             )
         conn.execute(
             """INSERT INTO social_accounts
-               (id, workspace_id, platform, brand_id, username, display_name,
+               (id, workspace_id, platform, brand_id, username, display_name, remote_account_id,
                 authorization_status, publishing_mode, created_at, updated_at)
-               VALUES (?, 'default', ?, ?, ?, ?, 'not_configured', ?, ?, ?)""",
+               VALUES (?, 'default', ?, ?, ?, ?, ?, 'not_configured', ?, ?, ?)""",
             (
                 account_id,
                 platform,
                 brand_id,
                 clean_username,
                 clean_display_name or clean_username,
+                clean_remote_id or None,
                 publishing_mode,
                 now,
                 now,
@@ -521,7 +784,8 @@ async def api_disconnect_account(account_id: str, user: dict = Depends(require_a
             raise HTTPException(status_code=404, detail="Account not found")
         conn.execute(
             """UPDATE social_accounts
-               SET authorization_status = 'not_configured', token_reference = NULL, updated_at = ?
+               SET authorization_status = 'not_configured', token_reference = NULL,
+                   granted_scopes = NULL, token_expires_at = NULL, updated_at = ?
                WHERE id = ?""",
             (datetime.now(timezone.utc).isoformat(), account_id),
         )
@@ -552,9 +816,16 @@ async def api_generate_content(
 async def api_content_plans(user: dict = Depends(require_auth)):
     with get_db() as conn:
         rows = conn.execute(
-            """SELECT cp.*, b.name as brand_name
+            """SELECT cp.*, b.name as brand_name,
+                      mc.headline as headline, mc.format_id as content_format,
+                      mc.review_status as review_status
                FROM content_plans cp
                LEFT JOIN brands b ON cp.brand_id = b.id
+               LEFT JOIN master_content mc ON mc.id = (
+                   SELECT mc2.id FROM master_content mc2
+                   WHERE mc2.brand_id = cp.brand_id AND mc2.topic_id = cp.topic_id
+                   ORDER BY mc2.created_at DESC LIMIT 1
+               )
                ORDER BY cp.schedule_date DESC, cp.created_at DESC
                LIMIT 200"""
         ).fetchall()
@@ -571,6 +842,7 @@ async def api_queue(
     account_id: Optional[str] = None,
     language_code: Optional[str] = None,
     state: Optional[str] = None,
+    review_status: Optional[str] = None,
     date: Optional[str] = None,
 ):
     filters = {}
@@ -584,10 +856,173 @@ async def api_queue(
         filters["language_code"] = language_code
     if state:
         filters["state"] = state
+    if review_status:
+        filters["review_status"] = review_status
     if date:
         filters["date"] = date
     jobs = await worker.get_jobs(filters if filters else None)
     return {"jobs": jobs}
+
+
+def _render_job_media(job: dict, brand: dict, template_override: Optional[str] = None) -> str:
+    from app.media import media_renderer
+    from app.worker import FORMAT_TEMPLATES
+
+    format_id = job.get("format_id") or job.get("content_format") or "question"
+    template_id = template_override or FORMAT_TEMPLATES.get(format_id, "question_card")
+    seed = f"{job.get('brand_id')}:{job.get('topic_id') or job.get('id')}:{template_id}"
+    design_variant = int(hashlib.sha256(seed.encode("utf-8")).hexdigest(), 16) % 4
+    return media_renderer.render(
+        brand_id=job["brand_id"],
+        template_id=template_id,
+        content={
+            "headline": job.get("headline") or job.get("caption") or "Content",
+            "body_text": job.get("body_text") or "",
+            "call_to_action": brand.get("branding", {}).get("call_to_action", "Follow for more"),
+            "primary_color": brand.get("branding", {}).get("primary_color"),
+            "secondary_color": brand.get("branding", {}).get("secondary_color"),
+            "variant": design_variant,
+        },
+        preset="square",
+        language_code=job.get("language_code") or "en",
+    )
+
+
+def _attach_media_to_job(job_id: str, media_path: str) -> None:
+    with get_db() as conn:
+        media_asset = conn.execute(
+            "SELECT id FROM media_assets WHERE file_path = ? ORDER BY created_at DESC LIMIT 1",
+            (media_path,),
+        ).fetchone()
+        conn.execute(
+            "UPDATE publishing_jobs SET media_path = ?, media_asset_id = ?, updated_at = ? WHERE id = ?",
+            (
+                media_path,
+                media_asset["id"] if media_asset else None,
+                datetime.now(timezone.utc).isoformat(),
+                job_id,
+            ),
+        )
+
+
+def _load_job_with_content(job_id: str):
+    with get_db() as conn:
+        return conn.execute(
+            """SELECT pj.*, mc.id as content_id, mc.headline, mc.hook, mc.body_text,
+                      mc.topic_id, mc.educational_explanation, mc.format_id
+               FROM publishing_jobs pj
+               LEFT JOIN master_content mc ON pj.master_content_id = mc.id
+               WHERE pj.id = ?""",
+            (job_id,),
+        ).fetchone()
+
+
+@app.post("/api/queue/{job_id}/regenerate-media")
+async def api_regenerate_media(job_id: str, template_id: Optional[str] = Form(None), user: dict = Depends(require_auth)):
+    """Regenerate the branded media for an existing job."""
+    row = _load_job_with_content(job_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Job not found")
+    job = dict(row)
+    brand = next((b for b in app_state.get("brands", []) if b.get("id") == job["brand_id"]), {})
+    try:
+        media_path = _render_job_media(job, brand, template_id)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Media generation failed: {exc}")
+    _attach_media_to_job(job_id, media_path)
+    return {"status": "ok", "media_path": media_path}
+
+
+@app.post("/api/queue/{job_id}/edit")
+async def api_edit_job(
+    job_id: str,
+    headline: str = Form(...),
+    hook: Optional[str] = Form(None),
+    body_text: str = Form(...),
+    caption: str = Form(...),
+    hashtags: Optional[str] = Form(None),
+    template_id: Optional[str] = Form(None),
+    regenerate_media: bool = Form(True),
+    user: dict = Depends(require_auth),
+):
+    """Edit the master content and caption for a job, optionally regenerating media."""
+    row = _load_job_with_content(job_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Job not found")
+    job = dict(row)
+    now = datetime.now(timezone.utc).isoformat()
+    with get_db() as conn:
+        if job.get("master_content_id"):
+            conn.execute(
+                """UPDATE master_content SET headline = ?, hook = ?, body_text = ?, updated_at = ? WHERE id = ?""",
+                (headline.strip(), (hook or "").strip() or None, body_text.strip(), now, job["master_content_id"]),
+            )
+        conn.execute(
+            "UPDATE publishing_jobs SET caption = ?, hashtags = ?, updated_at = ? WHERE id = ?",
+            (caption.strip(), (hashtags or "").strip(), now, job_id),
+        )
+
+    media_path = job.get("media_path")
+    if regenerate_media:
+        job.update({"headline": headline.strip(), "hook": (hook or "").strip(), "body_text": body_text.strip(), "caption": caption.strip()})
+        brand = next((b for b in app_state.get("brands", []) if b.get("id") == job["brand_id"]), {})
+        try:
+            media_path = _render_job_media(job, brand, template_id)
+            _attach_media_to_job(job_id, media_path)
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Content saved but media generation failed: {exc}")
+    return {"status": "ok", "job_id": job_id, "media_path": media_path}
+
+
+@app.post("/api/media/regenerate-all")
+async def api_regenerate_all_media(user: dict = Depends(require_auth)):
+    """Regenerate media for every non-cancelled job using the current templates."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """SELECT pj.*, mc.id as content_id, mc.headline, mc.hook, mc.body_text,
+                      mc.topic_id, mc.educational_explanation, mc.format_id
+               FROM publishing_jobs pj
+               LEFT JOIN master_content mc ON pj.master_content_id = mc.id
+               WHERE pj.state != 'cancelled'
+               ORDER BY pj.created_at DESC
+               LIMIT 500"""
+        ).fetchall()
+    brands = {b.get("id"): b for b in app_state.get("brands", [])}
+    regenerated = 0
+    failed = []
+    for row in rows:
+        job = dict(row)
+        try:
+            media_path = _render_job_media(job, brands.get(job["brand_id"], {}))
+            _attach_media_to_job(job["id"], media_path)
+            regenerated += 1
+        except Exception as exc:
+            failed.append({"job_id": job["id"], "error": str(exc)})
+    return {"status": "ok", "regenerated": regenerated, "failed": failed}
+
+
+@app.post("/api/queue/{job_id}/approve")
+async def api_approve_job(job_id: str, user: dict = Depends(require_auth)):
+    """Approve a job's master content so it can be published."""
+    with get_db() as conn:
+        job = conn.execute(
+            "SELECT master_content_id FROM publishing_jobs WHERE id = ?", (job_id,)
+        ).fetchone()
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        if job["master_content_id"]:
+            conn.execute(
+                "UPDATE master_content SET review_status = 'approved', updated_at = ? WHERE id = ?",
+                (datetime.now(timezone.utc).isoformat(), job["master_content_id"]),
+            )
+        conn.execute(
+            """UPDATE publishing_jobs
+               SET state = CASE WHEN state IN ('generated', 'ready_to_publish') THEN 'ready_to_publish' ELSE state END,
+                   updated_at = ?
+               WHERE id = ?""",
+            (datetime.now(timezone.utc).isoformat(), job_id),
+        )
+    return {"status": "ok"}
 
 
 @app.post("/api/queue/{job_id}/retry")
@@ -726,20 +1161,9 @@ async def api_set_account_mode(account_id: str, mode: str = Form(...), user: dic
 
 
 @app.post("/api/accounts/{account_id}/reconnect")
-async def api_reconnect_account(account_id: str, user: dict = Depends(require_auth)):
-    with get_db() as conn:
-        account = conn.execute(
-            "SELECT * FROM social_accounts WHERE id = ?", (account_id,)
-        ).fetchone()
-        if not account:
-            raise HTTPException(status_code=404, detail="Account not found")
-        conn.execute(
-            "UPDATE social_accounts SET authorization_status = 'reconnecting', updated_at = ? WHERE id = ?",
-            (datetime.now(timezone.utc).isoformat(), account_id),
-        )
-    # Resume eligible jobs for this account
-    await worker.resume_jobs_for_account(account_id)
-    return {"status": "ok"}
+async def api_reconnect_account(account_id: str, request: Request, user: dict = Depends(require_auth)):
+    """Reconnect an account by starting the same config-gated OAuth flow."""
+    return await api_connect_account(account_id, request, user)
 
 
 @app.get("/api/accounts")

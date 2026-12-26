@@ -59,6 +59,11 @@ formats:
     description: A simple explanation of a concept.
     media_required: true
     review_required: false
+  - id: educational_infographic
+    name: Educational Infographic
+    description: A visual explanation of a concept, warning, or checklist.
+    media_required: true
+    review_required: false
   - id: scam_warning
     name: Scam Prevention Warning
     description: A warning about a common scam with protection tips.

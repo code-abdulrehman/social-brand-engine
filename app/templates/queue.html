@@ -1,322 +1,502 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Queue - {{ app_name }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-    <style>body { font-family: 'Noto Sans', sans-serif; }</style>
-</head>
-<body class="bg-gray-50">
-    <nav class="bg-white shadow border-b border-gray-200">
-        <div class="max-w-7xl mx-auto px-4">
-            <div class="flex justify-between h-16 items-center">
-                <a href="/" class="font-bold text-xl text-gray-800">{{ app_name }}</a>
-                <div class="flex gap-4">
-                    <a href="/brands" class="text-sm text-gray-600 hover:text-blue-600">Brands</a>
-                    <a href="/accounts" class="text-sm text-gray-600 hover:text-blue-600">Accounts</a>
-                    <a href="/planner" class="text-sm text-gray-600 hover:text-blue-600">Planner</a>
-                    <a href="/queue" class="text-sm text-blue-600 font-semibold">Queue</a>
-                    <a href="/settings" class="text-sm text-gray-600 hover:text-blue-600">Settings</a>
-                    <a href="/logout" class="text-sm text-red-600">Logout</a>
-                </div>
-            </div>
-        </div>
-    </nav>
+{% extends "base.html" %}
+{% block title %}Queue - {{ app_name }}{% endblock %}
+{% block eyebrow %}Publishing{% endblock %}
+{% block page_title %}Queue{% endblock %}
+{% block topbar_actions %}
+<button onclick="regenerateAllMedia()" class="btn btn-secondary">Regenerate all media</button>
+<button onclick="loadJobs()" class="btn btn-secondary">Refresh</button>
+<a href="/planner" class="btn btn-primary">Generate more</a>
+{% endblock %}
 
-    <div class="max-w-7xl mx-auto px-4 py-6">
-        <h1 class="text-2xl font-bold text-gray-800 mb-6">Publishing Queue</h1>
+{% block content %}
+<div class="grid-stats section-gap">
+    <div class="stat-card"><div class="stat-label">Total jobs</div><div class="stat-value" id="stat-total">0</div></div>
+    <div class="stat-card"><div class="stat-label">Pending review</div><div class="stat-value text-amber-600" id="stat-review">0</div></div>
+    <div class="stat-card"><div class="stat-label">Needs action</div><div class="stat-value text-orange-600" id="stat-action">0</div></div>
+    <div class="stat-card"><div class="stat-label">Published</div><div class="stat-value text-emerald-600" id="stat-published">0</div></div>
+    <div class="stat-card"><div class="stat-label">Selected</div><div class="stat-value" id="stat-selected">0</div></div>
+</div>
 
-        <!-- Filters -->
-        <div class="bg-white rounded shadow border border-gray-200 p-6 mb-6">
-            <h2 class="font-bold text-gray-800 mb-4">Filters</h2>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Brand</label>
-                    <select id="filter-brand" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                        <option value="">All Brands</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Platform</label>
-                    <select id="filter-platform" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                        <option value="">All Platforms</option>
-                        <option value="facebook">Facebook</option>
-                        <option value="instagram">Instagram</option>
-                        <option value="threads">Threads</option>
-                        <option value="youtube">YouTube</option>
-                        <option value="linkedin">LinkedIn</option>
-                        <option value="pinterest">Pinterest</option>
-                        <option value="tiktok">TikTok</option>
-                        <option value="manual">Manual</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                    <select id="filter-state" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                        <option value="">All Statuses</option>
-                        <option value="generated">Generated</option>
-                        <option value="ready_to_publish">Ready to Publish</option>
-                        <option value="scheduled">Scheduled</option>
-                        <option value="authentication_required">Authentication Required</option>
-                        <option value="manual_publishing_required">Manual Publishing Required</option>
-                        <option value="failed">Failed</option>
-                        <option value="retry_scheduled">Retry Scheduled</option>
-                        <option value="published_automatically">Published Automatically</option>
-                        <option value="published_manually">Published Manually</option>
-                        <option value="cancelled">Cancelled</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
-                    <input type="date" id="filter-date" class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                </div>
-            </div>
-            <div class="mt-4 flex gap-2">
-                <button onclick="loadJobs()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">Apply Filters</button>
-                <button onclick="clearFilters()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm">Clear</button>
-            </div>
-        </div>
-
-        <!-- Jobs Table -->
-        <div class="bg-white rounded shadow border border-gray-200 overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-                <h2 class="font-bold text-gray-800">Jobs</h2>
-                <div class="flex gap-2">
-                    <button onclick="loadJobs()" class="px-3 py-1 text-sm text-blue-600 hover:text-blue-800">Refresh</button>
-                </div>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm" id="jobs-table">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-6 py-3 font-semibold text-gray-600">Brand</th>
-                            <th class="px-6 py-3 font-semibold text-gray-600">Platform</th>
-                            <th class="px-6 py-3 font-semibold text-gray-600">Account</th>
-                            <th class="px-6 py-3 font-semibold text-gray-600">Language</th>
-                            <th class="px-6 py-3 font-semibold text-gray-600">Content</th>
-                            <th class="px-6 py-3 font-semibold text-gray-600">Status</th>
-                            <th class="px-6 py-3 font-semibold text-gray-600">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="jobs-table-body">
-                        <!-- Jobs loaded via HTMX -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Preview Modal -->
-        <div id="preview-modal" class="fixed inset-0 z-50 hidden">
-            <div class="fixed inset-0 bg-black bg-opacity-50" onclick="closePreview()"></div>
-            <div class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-lg shadow-2xl w-full max-w-2xl p-6 max-h-[80vh] overflow-y-auto">
-                <div class="flex justify-between items-center mb-6">
-                    <h3 class="text-lg font-bold text-gray-800">Preview Content</h3>
-                    <button onclick="closePreview()" class="text-gray-500 hover:text-gray-800 text-2xl">✕</button>
-                </div>
-                <div id="preview-content" class="space-y-4">
-                    <!-- Content injected via JS -->
-                </div>
-                <div class="mt-6 flex gap-3">
-                    <button onclick="copyCaption()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">Copy Caption</button>
-                    <button onclick="downloadMedia()" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm">Download Media</button>
-                    <button onclick="downloadPackage()" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 text-sm">Download Package</button>
-                    <button onclick="closePreview()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm">Close</button>
-                </div>
-            </div>
+<div class="card section-gap">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Filters</h2>
+            <p class="card-subtitle">Narrow the queue by brand, platform, review, status, language, or date.</p>
         </div>
     </div>
+    <div class="card-pad">
+        <div class="form-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+            <div class="field"><label class="label">Brand</label><select id="filter-brand" class="select"><option value="">All brands</option></select></div>
+            <div class="field"><label class="label">Platform</label>
+                <select id="filter-platform" class="select">
+                    <option value="">All platforms</option>
+                    <option value="facebook">Facebook</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="threads">Threads</option>
+                    <option value="youtube">YouTube</option>
+                    <option value="linkedin">LinkedIn</option>
+                    <option value="pinterest">Pinterest</option>
+                    <option value="tiktok">TikTok</option>
+                    <option value="manual">Manual</option>
+                </select>
+            </div>
+            <div class="field"><label class="label">Status</label>
+                <select id="filter-state" class="select">
+                    <option value="">All statuses</option>
+                    <option value="generated">Generated</option>
+                    <option value="ready_to_publish">Ready to publish</option>
+                    <option value="scheduled">Scheduled</option>
+                    <option value="authentication_required">Authentication required</option>
+                    <option value="manual_publishing_required">Manual publishing required</option>
+                    <option value="failed">Failed</option>
+                    <option value="retry_scheduled">Retry scheduled</option>
+                    <option value="published_automatically">Published automatically</option>
+                    <option value="published_manually">Published manually</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div class="field"><label class="label">Review</label>
+                <select id="filter-review" class="select">
+                    <option value="">All reviews</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+            <div class="field"><label class="label">Language</label>
+                <select id="filter-lang" class="select">
+                    <option value="">All languages</option>
+                    <option value="en">English</option>
+                    <option value="es">Spanish</option>
+                    <option value="ar">Arabic</option>
+                    <option value="ur">Urdu</option>
+                    <option value="fr">French</option>
+                    <option value="de">German</option>
+                    <option value="pt">Portuguese</option>
+                    <option value="hi">Hindi</option>
+                    <option value="tr">Turkish</option>
+                    <option value="id">Indonesian</option>
+                </select>
+            </div>
+            <div class="field"><label class="label">Date</label><input type="date" id="filter-date" class="input"></div>
+        </div>
+        <div class="flex gap-2 mt-3">
+            <button onclick="loadJobs()" class="btn btn-primary">Apply filters</button>
+            <button onclick="clearFilters()" class="btn btn-secondary">Clear</button>
+        </div>
+    </div>
+</div>
 
-    <script>
-        let currentJobId = null;
-        let currentJobData = null;
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Publishing jobs</h2>
+            <p class="card-subtitle">Each card is one platform destination. Approve content before automatic publishing.</p>
+        </div>
+        <span class="badge badge-blue" id="jobs-count">0 jobs</span>
+    </div>
+    <div class="card-pad">
+        <div id="jobs-empty" class="empty-state hidden">
+            <div class="empty-state-title">No jobs match these filters</div>
+            <p class="muted">Try clearing filters or generate content from the planner.</p>
+        </div>
+        <div id="job-grid" class="job-grid"></div>
+    </div>
+</div>
 
-        async function loadJobs() {
-            const brand = document.getElementById('filter-brand').value;
-            const platform = document.getElementById('filter-platform').value;
-            const state = document.getElementById('filter-state').value;
-            const date = document.getElementById('filter-date').value;
-            const lang = document.getElementById('filter-lang').value;
-
-            const params = new URLSearchParams();
-            if (brand) params.append('brand_id', brand);
-            if (platform) params.append('platform', platform);
-            if (state) params.append('state', state);
-            if (date) params.append('date', date);
-            if (lang) params.append('language_code', lang);
-
-            const response = await fetch(`/api/queue?${params}`);
-            const data = await response.json();
-            renderJobs(data.jobs || []);
-            populateBrands(data.jobs || []);
-        }
-
-        function renderJobs(jobs) {
-            const tbody = document.getElementById('jobs-table-body');
-            tbody.innerHTML = '';
-
-            const statusColors = {
-                'generated': 'bg-blue-100 text-blue-700',
-                'ready_to_publish': 'bg-blue-100 text-blue-700',
-                'scheduled': 'bg-yellow-100 text-yellow-700',
-                'authentication_required': 'bg-orange-100 text-orange-700',
-                'manual_publishing_required': 'bg-orange-100 text-orange-700',
-                'failed': 'bg-red-100 text-red-700',
-                'retry_scheduled': 'bg-yellow-100 text-yellow-700',
-                'published_automatically': 'bg-green-100 text-green-700',
-                'published_manually': 'bg-green-100 text-green-700',
-                'cancelled': 'bg-gray-100 text-gray-700',
-            };
-
-            jobs.forEach(job => {
-                const colorClass = statusColors[job.state] || 'bg-gray-100 text-gray-700';
-                const row = document.createElement('tr');
-                row.className = 'border-b border-gray-200 hover:bg-gray-50';
-                row.innerHTML = `
-                    <td class="px-6 py-4 font-medium text-gray-800">${job.brand_name || job.brand_id}</td>
-                    <td class="px-6 py-4">${job.platform}</td>
-                    <td class="px-6 py-4">${job.account_username || job.account_id}</td>
-                    <td class="px-6 py-4">${job.language_code}</td>
-                    <td class="px-6 py-4 max-w-xs truncate" title="${job.caption || job.headline || ''}">${job.caption || job.headline || 'No content'}</td>
-                    <td class="px-6 py-4"><span class="px-2 py-1 rounded-full text-xs font-semibold ${colorClass}">${job.state.replace(/_/g, ' ')}</span></td>
-                    <td class="px-6 py-4">
-                        <div class="flex flex-wrap gap-1">
-                            <button onclick="previewJob('${job.id}')" class="px-2 py-1 text-xs bg-blue-50 text-blue-600 rounded hover:bg-blue-100" title="Preview">Preview</button>
-                            <button onclick="copyCaption('${job.id}')" class="px-2 py-1 text-xs bg-green-50 text-green-600 rounded hover:bg-green-100" title="Copy Caption">Copy</button>
-                            <button onclick="downloadMedia('${job.id}')" class="px-2 py-1 text-xs bg-purple-50 text-purple-600 rounded hover:bg-purple-100" title="Download Media">Media</button>
-                            ${job.state === 'authentication_required' || job.state === 'failed' || job.state === 'retry_scheduled'
-                                ? `<button onclick="retryJob('${job.id}')" class="px-2 py-1 text-xs bg-blue-50 text-blue-600 rounded hover:bg-blue-100" title="Retry">Retry</button>`
-                                : ''
-                            }
-                            ${job.state === 'manual_publishing_required' || job.state === 'failed'
-                                ? `<button onclick="markManual('${job.id}')" class="px-2 py-1 text-xs bg-orange-50 text-orange-600 rounded hover:bg-orange-100" title="Mark Manual">Manual</button>`
-                                : ''
-                            }
-                            <button onclick="rescheduleJob('${job.id}')" class="px-2 py-1 text-xs bg-yellow-50 text-yellow-600 rounded hover:bg-yellow-100" title="Reschedule">Reschedule</button>
-                            <button onclick="cancelJob('${job.id}')" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100" title="Cancel">Cancel</button>
-                        </div>
-                    </td>
-                `;
-                tbody.appendChild(row);
-            });
-        }
-
-        function populateBrands(jobs) {
-            const select = document.getElementById('filter-brand');
-            const brands = [...new Set(jobs.map(j => j.brand_name).filter(Boolean))];
-            brands.forEach(b => {
-                const opt = document.createElement('option');
-                opt.value = b;
-                opt.textContent = b;
-                select.appendChild(opt);
-            });
-        }
-
-        function clearFilters() {
-            document.getElementById('filter-brand').value = '';
-            document.getElementById('filter-platform').value = '';
-            document.getElementById('filter-state').value = '';
-            document.getElementById('filter-date').value = '';
-            document.getElementById('filter-lang').value = '';
-            loadJobs();
-        }
-
-        async function previewJob(jobId) {
-            const response = await fetch(`/api/queue/${jobId}/preview`);
-            const job = await response.json();
-            currentJobId = jobId;
-            currentJobData = job;
-
-            const content = document.getElementById('preview-content');
-            content.innerHTML = `
-                <div class="p-4 bg-gray-50 rounded border border-gray-200">
-                    <h4 class="font-bold text-gray-800">${job.headline || 'No headline'}</h4>
-                    <p class="text-gray-700 mt-2">${job.body_text || job.caption || 'No body text'}</p>
-                    ${job.hook ? `<p class="text-sm text-gray-500 mt-2"><em>Hook: ${job.hook}</em></p>` : ''}
-                    ${job.source_references ? `<p class="text-sm text-gray-500 mt-2"><strong>Sources:</strong> ${job.source_references}</p>` : ''}
+<!-- Preview modal -->
+<div id="preview-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 760px;">
+        <div class="modal-head">
+            <div>
+                <h3 class="card-title">Preview content</h3>
+                <p class="card-subtitle" id="preview-subtitle"></p>
+            </div>
+            <button class="modal-close" onclick="closePreview()">×</button>
+        </div>
+        <div class="modal-body">
+            <div id="preview-media" class="mb-4"></div>
+            <div id="preview-content" class="space-y-3"></div>
+        </div>
+        <div class="modal-foot flex-wrap">
+            <button onclick="openEditJob(currentJobId)" class="btn btn-primary">Edit content</button>
+            <button onclick="copyCaption()" class="btn btn-secondary">Copy caption</button>
+            <button onclick="regenerateMedia()" class="btn btn-warn">Regenerate media</button>
+            <button onclick="downloadMedia()" class="btn btn-secondary">Download media</button>
+            <button onclick="downloadPackage()" class="btn btn-secondary">Download package</button>
+            <button onclick="closePreview()" class="btn btn-primary">Close</button>
+        </div>
+    </div>
+</div>
+<!-- Edit modal -->
+<div id="edit-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 680px;">
+        <div class="modal-head">
+            <div>
+                <h3 class="card-title">Edit content</h3>
+                <p class="card-subtitle">Update the post text, caption, and media design.</p>
+            </div>
+            <button class="modal-close" onclick="closeEditModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="edit-job-id">
+            <div class="field">
+                <label class="label">Headline</label>
+                <input id="edit-headline" class="input" type="text">
+            </div>
+            <div class="field">
+                <label class="label">Hook</label>
+                <input id="edit-hook" class="input" type="text">
+            </div>
+            <div class="field">
+                <label class="label">Body text</label>
+                <textarea id="edit-body" class="textarea" rows="5"></textarea>
+            </div>
+            <div class="field">
+                <label class="label">Caption</label>
+                <textarea id="edit-caption" class="textarea" rows="4"></textarea>
+            </div>
+            <div class="form-grid">
+                <div class="field">
+                    <label class="label">Hashtags</label>
+                    <input id="edit-hashtags" class="input" type="text">
                 </div>
-                ${job.media_path ? `<img src="/api/queue/${jobId}/download-media" class="mt-4 max-h-64 rounded border border-gray-200" alt="Preview">` : ''}
+                <div class="field">
+                    <label class="label">Media design</label>
+                    <select id="edit-template" class="select">
+                        <option value="">Auto (format default)</option>
+                        <option value="question_card">Question card</option>
+                        <option value="interesting_fact">Interesting fact</option>
+                        <option value="puzzle_card">Puzzle card</option>
+                        <option value="recommendation_card">Recommendation card</option>
+                        <option value="comparison_graphic">Comparison graphic</option>
+                        <option value="checklist">Checklist</option>
+                        <option value="educational_infographic">Educational infographic</option>
+                        <option value="book_lesson">Book lesson</option>
+                        <option value="tip_card">Quick tip</option>
+                        <option value="trivia_card">Trivia</option>
+                    </select>
+                </div>
+            </div>
+            <label class="flex items-center justify-between gap-4">
+                <span class="text-sm font-medium">Regenerate media on save</span>
+                <input id="edit-regenerate" type="checkbox" checked class="w-5 h-5 rounded border-gray-300 text-indigo-600">
+            </label>
+            <div id="edit-result" class="banner hidden mt-3"></div>
+        </div>
+        <div class="modal-foot">
+            <button onclick="closeEditModal()" class="btn btn-secondary">Cancel</button>
+            <button onclick="saveEdit()" id="edit-save" class="btn btn-primary">Save changes</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentJobId = null;
+    let currentJobData = null;
+    let jobsData = [];
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+    }
+
+    function statusBadge(state) {
+        const colors = {
+            generated: 'badge-blue', ready_to_publish: 'badge-blue', scheduled: 'badge-amber',
+            authentication_required: 'badge-amber', manual_publishing_required: 'badge-amber',
+            failed: 'badge-red', retry_scheduled: 'badge-amber', published_automatically: 'badge-green',
+            published_manually: 'badge-green', cancelled: 'badge-gray'
+        };
+        return `<span class="badge ${colors[state] || 'badge-gray'}">${escapeHtml(String(state || 'unknown').replace(/_/g, ' '))}</span>`;
+    }
+
+    function reviewBadge(status) {
+        if (!status) return '';
+        if (status === 'approved') return '<span class="badge badge-green">Approved</span>';
+        if (status === 'rejected') return '<span class="badge badge-red">Rejected</span>';
+        return '<span class="badge badge-amber">Review pending</span>';
+    }
+
+    function updateStats() {
+        document.getElementById('stat-total').textContent = jobsData.length;
+        document.getElementById('stat-review').textContent = jobsData.filter(j => j.content_review_status !== 'approved').length;
+        document.getElementById('stat-action').textContent = jobsData.filter(j => ['authentication_required', 'manual_publishing_required', 'failed'].includes(j.state)).length;
+        document.getElementById('stat-published').textContent = jobsData.filter(j => ['published_automatically', 'published_manually'].includes(j.state)).length;
+        document.getElementById('stat-selected').textContent = jobsData.length;
+        document.getElementById('jobs-count').textContent = `${jobsData.length} job${jobsData.length === 1 ? '' : 's'}`;
+    }
+
+    async function loadJobs() {
+        const params = new URLSearchParams();
+        const fields = {
+            brand_id: 'filter-brand', platform: 'filter-platform', state: 'filter-state',
+            review_status: 'filter-review', language_code: 'filter-lang', date: 'filter-date'
+        };
+        Object.entries(fields).forEach(([key, id]) => {
+            const value = document.getElementById(id).value;
+            if (value) params.append(key, value);
+        });
+        const response = await fetch(`/api/queue?${params}`);
+        if (!response.ok) return;
+        const data = await response.json();
+        jobsData = data.jobs || [];
+        updateStats();
+        renderJobs();
+        populateBrands();
+    }
+
+    function renderJobs() {
+        const grid = document.getElementById('job-grid');
+        const empty = document.getElementById('jobs-empty');
+        grid.innerHTML = '';
+        empty.classList.toggle('hidden', jobsData.length > 0);
+        jobsData.forEach(job => {
+            const card = document.createElement('div');
+            card.className = 'job-card';
+            const media = job.media_path
+                ? `<img loading="lazy" src="/api/queue/${job.id}/download-media" alt="Post media">`
+                : '<div class="job-media-empty">No media</div>';
+            card.innerHTML = `
+                <div class="job-media">${media}</div>
+                <div class="job-body">
+                    <div class="job-topline">
+                        ${statusBadge(job.state)}
+                        ${reviewBadge(job.content_review_status)}
+                    </div>
+                    <div>
+                        <div class="font-semibold">${escapeHtml(job.brand_name || job.brand_id)}</div>
+                        <div class="job-caption" title="${escapeHtml(job.caption || job.headline || '')}">${escapeHtml(job.caption || job.headline || 'No content')}</div>
+                    </div>
+                    <div class="job-meta">
+                        <span>${escapeHtml(job.platform)}</span><span>·</span>
+                        <span>${escapeHtml(job.account_username || job.account_id)}</span><span>·</span>
+                        <span>${escapeHtml(job.language_code)}</span><span>·</span>
+                        <span>${escapeHtml(job.content_format || 'question')}</span>
+                    </div>
+                    <div class="job-actions">
+                        <button class="btn btn-sm btn-secondary" onclick="previewJob('${job.id}')">Preview</button>
+                        <button class="btn btn-sm btn-secondary" onclick="openEditJob('${job.id}')">Edit</button>
+                        <button class="btn btn-sm btn-secondary" onclick="copyCaption('${job.id}')">Copy</button>
+                        ${job.content_review_status !== 'approved' ? `<button class="btn btn-sm btn-success" onclick="approveJob('${job.id}')">Approve</button>` : ''}
+                        ${['authentication_required', 'failed', 'retry_scheduled'].includes(job.state) ? `<button class="btn btn-sm btn-secondary" onclick="retryJob('${job.id}')">Retry</button>` : ''}
+                        ${['manual_publishing_required', 'failed'].includes(job.state) ? `<button class="btn btn-sm btn-warn" onclick="markManual('${job.id}')">Mark manual</button>` : ''}
+                        <button class="btn btn-sm btn-ghost" onclick="rescheduleJob('${job.id}')">Reschedule</button>
+                        <button class="btn btn-sm btn-danger" onclick="cancelJob('${job.id}')">Cancel</button>
+                    </div>
+                </div>
             `;
+            grid.appendChild(card);
+        });
+    }
 
-            document.getElementById('preview-modal').classList.remove('hidden');
-        }
+    function populateBrands() {
+        const select = document.getElementById('filter-brand');
+        const current = select.value;
+        const seen = new Set();
+        const options = [];
+        jobsData.forEach(job => {
+            if (!job.brand_id || seen.has(job.brand_id)) return;
+            seen.add(job.brand_id);
+            options.push({id: job.brand_id, name: job.brand_name || job.brand_id});
+        });
+        select.innerHTML = '<option value="">All brands</option>' + options
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join('');
+        select.value = current;
+    }
 
-        function closePreview() {
-            document.getElementById('preview-modal').classList.add('hidden');
-            currentJobId = null;
-            currentJobData = null;
-        }
-
-        async function copyCaption(jobId = null) {
-            const id = jobId || currentJobId;
-            if (!id) return;
-            const job = currentJobData || await (await fetch(`/api/queue/${id}/preview`)).json();
-            const text = job.caption || job.headline || '';
-            navigator.clipboard.writeText(text);
-            alert('Caption copied to clipboard');
-        }
-
-        function downloadMedia(jobId = null) {
-            const id = jobId || currentJobId;
-            if (!id) return;
-            window.location.href = `/api/queue/${id}/download-media`;
-        }
-
-        function downloadPackage(jobId = null) {
-            const id = jobId || currentJobId;
-            if (!id) return;
-            window.location.href = `/api/queue/${id}/download-package`;
-        }
-
-        async function retryJob(jobId) {
-            if (!confirm('Retry this publishing job?')) return;
-            const response = await fetch(`/api/queue/${jobId}/retry`, { method: 'POST' });
-            if (response.ok) {
-                loadJobs();
-            } else {
-                alert('Failed to retry job');
-            }
-        }
-
-        async function markManual(jobId) {
-            const url = prompt('Enter the published URL (optional):');
-            const formData = new FormData();
-            if (url) formData.append('published_url', url);
-            const response = await fetch(`/api/queue/${jobId}/mark-manual`, { method: 'POST', body: formData });
-            if (response.ok) {
-                loadJobs();
-            } else {
-                alert('Failed to mark as manual');
-            }
-        }
-
-        async function rescheduleJob(jobId) {
-            const date = prompt('Enter new scheduled date/time (YYYY-MM-DDTHH:MM):');
-            if (!date) return;
-            const formData = new FormData();
-            formData.append('scheduled_at', date);
-            const response = await fetch(`/api/queue/${jobId}/reschedule`, { method: 'POST', body: formData });
-            if (response.ok) {
-                loadJobs();
-            } else {
-                alert('Failed to reschedule job');
-            }
-        }
-
-        async function cancelJob(jobId) {
-            if (!confirm('Cancel this publishing job?')) return;
-            const response = await fetch(`/api/queue/${jobId}/cancel`, { method: 'POST' });
-            if (response.ok) {
-                loadJobs();
-            } else {
-                alert('Failed to cancel job');
-            }
-        }
-
-        // Load jobs on page load
+    function clearFilters() {
+        ['filter-brand', 'filter-platform', 'filter-state', 'filter-review', 'filter-lang', 'filter-date'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
         loadJobs();
-    </script>
-</body>
-</html>
+    }
+
+
+    async function openEditJob(jobId) {
+        if (!jobId) return;
+        const job = currentJobData && currentJobData.id === jobId
+            ? currentJobData
+            : await (await fetch(`/api/queue/${jobId}/preview`)).json();
+        if (!job || !job.id) return;
+        document.getElementById('edit-job-id').value = jobId;
+        document.getElementById('edit-headline').value = job.headline || '';
+        document.getElementById('edit-hook').value = job.hook || '';
+        document.getElementById('edit-body').value = job.body_text || '';
+        document.getElementById('edit-caption').value = job.caption || '';
+        document.getElementById('edit-hashtags').value = job.hashtags || '';
+        document.getElementById('edit-template').value = '';
+        document.getElementById('edit-regenerate').checked = true;
+        document.getElementById('edit-result').className = 'banner hidden mt-3';
+        document.getElementById('edit-modal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+        document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    async function saveEdit() {
+        const jobId = document.getElementById('edit-job-id').value;
+        const result = document.getElementById('edit-result');
+        const button = document.getElementById('edit-save');
+        result.className = 'banner hidden mt-3';
+        button.disabled = true;
+        button.textContent = 'Saving...';
+        try {
+            const body = new URLSearchParams({
+                headline: document.getElementById('edit-headline').value,
+                hook: document.getElementById('edit-hook').value,
+                body_text: document.getElementById('edit-body').value,
+                caption: document.getElementById('edit-caption').value,
+                hashtags: document.getElementById('edit-hashtags').value,
+                template_id: document.getElementById('edit-template').value,
+                regenerate_media: document.getElementById('edit-regenerate').checked ? 'true' : 'false',
+            });
+            const response = await fetch(`/api/queue/${jobId}/edit`, {method: 'POST', body});
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                result.className = 'banner banner-error mt-3';
+                result.textContent = data.detail || 'Failed to save changes.';
+                return;
+            }
+            closeEditModal();
+            await loadJobs();
+            if (currentJobId === jobId) await previewJob(jobId);
+        } catch (error) {
+            result.className = 'banner banner-error mt-3';
+            result.textContent = error.message;
+        } finally {
+            button.disabled = false;
+            button.textContent = 'Save changes';
+        }
+    }
+
+    async function regenerateAllMedia() {
+        if (!confirm('Regenerate media for all non-cancelled jobs? This can take a moment.')) return;
+        const response = await fetch('/api/media/regenerate-all', {method: 'POST'});
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            alert(data.detail || 'Failed to regenerate media.');
+            return;
+        }
+        alert(`Regenerated ${data.regenerated} job(s).${data.failed && data.failed.length ? ` ${data.failed.length} failed.` : ''}`);
+        await loadJobs();
+        if (currentJobId) await previewJob(currentJobId);
+    }
+
+    async function previewJob(jobId) {
+        const response = await fetch(`/api/queue/${jobId}/preview`);
+        if (!response.ok) return;
+        const job = await response.json();
+        currentJobId = jobId;
+        currentJobData = job;
+        document.getElementById('preview-subtitle').textContent = `${job.brand_name || job.brand_id} · ${job.platform} · ${job.language_code}`;
+        document.getElementById('preview-media').innerHTML = job.media_path
+            ? `<img src="/api/queue/${jobId}/download-media" alt="Preview" class="w-full max-h-72 object-contain rounded-xl border border-gray-200 bg-slate-900">`
+            : '<div class="banner banner-warn">No media attached to this job.</div>';
+        document.getElementById('preview-content').innerHTML = `
+            <div class="flex flex-wrap gap-2">${statusBadge(job.state)}${reviewBadge(job.content_review_status)}<span class="badge badge-gray">${escapeHtml(job.content_format || 'question')}</span></div>
+            <h4 class="text-lg font-bold">${escapeHtml(job.headline || 'No headline')}</h4>
+            <p class="text-slate-700">${escapeHtml(job.body_text || job.caption || 'No body text')}</p>
+            ${job.hook ? `<p class="text-sm muted"><em>Hook: ${escapeHtml(job.hook)}</em></p>` : ''}
+            ${job.caption ? `<div class="card-pad" style="background:#f8f9fc;border:1px solid var(--line);border-radius:12px"><div class="tiny muted mb-1">Caption</div><div class="whitespace-pre-wrap">${escapeHtml(job.caption)}</div></div>` : ''}
+            ${job.source_references ? `<p class="tiny muted">Sources: ${escapeHtml(job.source_references)}</p>` : ''}
+        `;
+        document.getElementById('preview-modal').classList.remove('hidden');
+    }
+
+    function closePreview() {
+        document.getElementById('preview-modal').classList.add('hidden');
+        currentJobId = null;
+        currentJobData = null;
+    }
+
+    async function copyCaption(jobId = null) {
+        const id = jobId || currentJobId;
+        if (!id) return;
+        const job = currentJobData && currentJobData.id === id
+            ? currentJobData
+            : await (await fetch(`/api/queue/${id}/preview`)).json();
+        await navigator.clipboard.writeText(job.caption || job.headline || '');
+        if (!jobId) {
+            const button = event && event.target;
+            if (button) {
+                const original = button.textContent;
+                button.textContent = 'Copied';
+                setTimeout(() => { button.textContent = original; }, 1200);
+            }
+        }
+    }
+
+    function downloadMedia(jobId = null) {
+        const id = jobId || currentJobId;
+        if (id) window.location.href = `/api/queue/${id}/download-media`;
+    }
+
+    function downloadPackage(jobId = null) {
+        const id = jobId || currentJobId;
+        if (id) window.location.href = `/api/queue/${id}/download-package`;
+    }
+
+    async function approveJob(jobId) {
+        const response = await fetch(`/api/queue/${jobId}/approve`, {method: 'POST'});
+        if (response.ok) await loadJobs();
+    }
+
+    async function regenerateMedia(jobId = null) {
+        const id = jobId || currentJobId;
+        if (!id) return;
+        const response = await fetch(`/api/queue/${id}/regenerate-media`, {method: 'POST'});
+        if (response.ok) {
+            await previewJob(id);
+            await loadJobs();
+        } else {
+            const data = await response.json().catch(() => ({}));
+            alert(data.detail || 'Failed to regenerate media');
+        }
+    }
+
+    async function retryJob(jobId) {
+        if (!confirm('Retry this publishing job?')) return;
+        const response = await fetch(`/api/queue/${jobId}/retry`, {method: 'POST'});
+        if (response.ok) await loadJobs();
+    }
+
+    async function markManual(jobId) {
+        const url = prompt('Published URL (optional):');
+        const formData = new FormData();
+        if (url) formData.append('published_url', url);
+        const response = await fetch(`/api/queue/${jobId}/mark-manual`, {method: 'POST', body: formData});
+        if (response.ok) await loadJobs();
+    }
+
+    async function rescheduleJob(jobId) {
+        const date = prompt('New scheduled date/time (YYYY-MM-DDTHH:MM):');
+        if (!date) return;
+        const formData = new FormData();
+        formData.append('scheduled_at', date);
+        const response = await fetch(`/api/queue/${jobId}/reschedule`, {method: 'POST', body: formData});
+        if (response.ok) await loadJobs();
+    }
+
+    async function cancelJob(jobId) {
+        if (!confirm('Cancel this publishing job?')) return;
+        const response = await fetch(`/api/queue/${jobId}/cancel`, {method: 'POST'});
+        if (response.ok) await loadJobs();
+    }
+
+    const initialParams = new URLSearchParams(window.location.search);
+    ['review', 'state'].forEach(key => {
+        if (initialParams.get(key)) document.getElementById(`filter-${key === 'review' ? 'review' : 'state'}`).value = initialParams.get(key);
+    });
+    loadJobs().then(() => {
+        const jobId = initialParams.get('job');
+        if (jobId) previewJob(jobId);
+    });
+</script>
+{% endblock %}

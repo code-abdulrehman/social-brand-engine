@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Social Brand Engine Launcher",
+  "version": "1.0.0",
+  "description": "Open the Social Brand Engine account connection flow. Never reads cookies, passwords, or tokens.",
+  "permissions": ["storage", "tabs"],
+  "action": {
+    "default_title": "Social Brand Engine",
+    "default_popup": "popup.html"
+  }
+}

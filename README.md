@@ -9,13 +9,18 @@ Lightweight multi-brand social media automation engine for a single VPS.
 - **7 configurable brands** with YAML (no code changes to add brands)
 - **300+ seed topics** across 20+ categories
 - **OpenRouter AI integration** with budget controls (free model preferred, paid fallback optional)
+- **Metadata-aware generation** — brand/topic/format/language resolution with deterministic format selection
+- **Config-gated social OAuth** — signed state, provider token exchange, encrypted credential storage, and explicit missing-config diagnostics
 - **Pillow-based branded media rendering** (8 templates, 5 platform presets)
 - **Persistent SQLite job queue** with restart recovery and stuck job detection
 - **Non-blocking automation** — content generation continues even when no social accounts are authenticated
+- **Automatic publishing adapters** — Facebook, LinkedIn, Threads, Instagram, Pinterest, and YouTube; TikTok stays manual
+- **Review approval gate** — require approval before automatic publishing
 - **Manual publishing fallback** — mark posts as manually published with optional URL
 - **Per-account publishing mode** — automatic or manual, independently configurable
 - **Discord notifications** with deduplication (auth errors, publishing failures, manual actions, daily summary)
-- **FastAPI dashboard** (single admin, HTMX + lightweight CSS)
+- **FastAPI dashboard** with a responsive sidebar, card-based queue, account gallery, and planner
+- **Browser launcher extension** for one-click multi-account OAuth; it never reads cookies or tokens
 - **Docker Compose deployment** — single image, persistent volumes
 
 ## Quick Start
@@ -99,7 +104,7 @@ docker compose up -d --build
 | `config/topics.yaml` | Topic library (300+ seed topics) |
 | `config/ai_models.yaml` | AI routing and budget limits |
 | `config/languages.yaml` | Language support (10 languages, RTL for Arabic/Urdu) |
-| `config/content_formats.yaml` | Content formats (16 types) |
+| `config/content_formats.yaml` | Content formats (17 types) |
 | `config/platforms.yaml` | Platform adapters (8 platforms) |
 | `config/sources.yaml` | Approved sources (FTC, books, Openverse, original ideas) |
 
@@ -120,6 +125,10 @@ docker compose up -d --build
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
 | `/api/queue` | GET | List publishing jobs with filters (brand, platform, state, date, etc.) |
+| `/api/queue/{id}/edit` | POST | Edit headline/body/caption and regenerate media |
+| `/api/queue/{id}/approve` | POST | Approve content for publishing |
+| `/api/queue/{id}/regenerate-media` | POST | Regenerate branded media for a job |
+| `/api/media/regenerate-all` | POST | Regenerate media for all non-cancelled jobs |
 | `/api/queue/{id}/retry` | POST | Retry a failed job |
 | `/api/queue/{id}/reschedule` | POST | Reschedule a job |
 | `/api/queue/{id}/mark-manual` | POST | Mark job as manually published |
@@ -128,15 +137,21 @@ docker compose up -d --build
 | `/api/queue/{id}/download-media` | GET | Download individual media file |
 | `/api/queue/{id}/download-package` | GET | Download complete publishing package (zip) |
 | `/api/accounts/{id}/mode` | POST | Set automatic or manual publishing mode |
-| `/api/accounts/{id}/connect` | POST | Mark an account connected |
+| `/api/accounts/{id}/connect` | POST | Start provider OAuth, or return manual-publishing instructions |
+| `/api/oauth/callback` | GET | Complete provider OAuth and store encrypted credentials |
+| `/api/oauth/status` | GET | Show which providers have credentials configured |
 | `/api/accounts/{id}/disconnect` | POST | Disconnect account and clear credentials |
-| `/api/accounts/{id}/reconnect` | POST | Reconnect account and resume jobs |
+| `/api/accounts/{id}/reconnect` | POST | Start OAuth again (alias of connect) |
 | `/api/accounts` | GET | List all social accounts |
 | `/api/accounts` | POST | Create a social account |
 | `/api/brands` | GET | List brands |
 | `/api/topics` | GET | List topics |
 | `/api/generate` | POST | Generate content now for a brand/topic and create today's plan and jobs |
-| `/api/content-plans` | GET | List content plans with brand names |
+| `/api/content-plans` | GET | List content plans with brand names, format, and headline |
+| `/api/ai/status` | GET | AI provider configuration and daily usage |
+| `/api/notifications/status` | GET | Discord webhook configuration and last error |
+| `/api/notifications/test` | POST | Send a Discord test alert |
+| `/api/notifications/reset-dedup` | POST | Clear suppressed alert keys |
 | `/api/stats` | GET | Queue and automation stats |
 | `/api/reload-config` | POST | Reload YAML configurations |
 
@@ -157,8 +172,10 @@ docker compose up -d --build
 
 For every pending or failed post:
 
-- Preview and edit generated content
+- Approve generated content for publishing
+- Edit headline, body, caption, and media design
 - Copy caption and hashtags
+- Regenerate branded media
 - Download individual images or videos
 - Download complete publishing package (media + caption + metadata)
 - Open the intended social platform
@@ -175,7 +192,7 @@ pip install pytest
 pytest tests/
 ```
 
-18 tests pass covering: missing authentication, manual publishing, reconnection, automatic retry, restart recovery, duplicate prevention, queue filtering, content download, and AI fallback.
+67 tests pass covering: missing authentication, manual publishing, reconnection, automatic retry, restart recovery, duplicate prevention, queue filtering, content download, AI fallback, metadata/format resolution, OAuth configuration gating, signed state, encrypted credential storage, publishing adapters, distinct media templates, and Discord notification delivery.
 
 ## Deployment
 

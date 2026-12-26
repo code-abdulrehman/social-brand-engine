@@ -30,6 +30,7 @@ from app.database import get_db, init_db, seed_topics, VALID_JOB_STATUSES
 from app.main import app
 from app.worker import worker
 from app.ai import ContentGenerationRequest, GeneratedContent
+from app.credentials import store_credentials
 
 
 @pytest.fixture(scope="function")
@@ -263,7 +264,7 @@ class TestReconnectionAndResume:
     """Test account reconnection and job resumption."""
 
     def test_resume_jobs_after_reconnect(self, client, auth_headers, seed_brand_and_account):
-        """After reconnecting an account, eligible jobs should resume."""
+        """Reconnect is config-gated; resuming still works after auth resolution."""
         account_id = seed_brand_and_account["account_id"]
         job_id = seed_brand_and_account["job_id"]
         with get_db() as conn:
@@ -275,10 +276,8 @@ class TestReconnectionAndResume:
             f"/api/accounts/{account_id}/reconnect",
             headers=auth_headers,
         )
-        assert response.status_code == 200
-        with get_db() as conn:
-            account = conn.execute("SELECT authorization_status FROM social_accounts WHERE id = ?", (account_id,)).fetchone()
-        assert account["authorization_status"] == "reconnecting"
+        assert response.status_code == 400
+        assert "META_APP_ID" in response.json()["detail"]
         asyncio.run(worker.resume_jobs_for_account(account_id))
         with get_db() as conn:
             job = conn.execute("SELECT state FROM publishing_jobs WHERE id = ?", (job_id,)).fetchone()
@@ -391,10 +390,193 @@ class TestAccountPublishingMode:
             account = conn.execute("SELECT publishing_mode FROM social_accounts WHERE id = ?", (account_id,)).fetchone()
         assert account["publishing_mode"] == "automatic"
 
+    def test_manual_mode_job_waits_for_manual_publishing(self, client, auth_headers, seed_brand_and_account):
+        """Manual-mode jobs should not be reported as authentication failures."""
+        account_id = seed_brand_and_account["account_id"]
+        job_id = seed_brand_and_account["job_id"]
+        with get_db() as conn:
+            conn.execute(
+                "UPDATE social_accounts SET publishing_mode = 'manual' WHERE id = ?", (account_id,)
+            )
+            job = conn.execute("SELECT * FROM publishing_jobs WHERE id = ?", (job_id,)).fetchone()
+        asyncio.run(worker._publish_job(dict(job)))
+        with get_db() as conn:
+            updated = conn.execute(
+                "SELECT state FROM publishing_jobs WHERE id = ?", (job_id,)
+            ).fetchone()
+        assert updated["state"] == "manual_publishing_required"
+
+    def test_automatic_publish_success_records_post(self, client, auth_headers, seed_brand_and_account, monkeypatch):
+        """A successful adapter result should mark the job and record the published post."""
+        from app.publishing import BaseResult, publishing_manager
+
+        monkeypatch.setenv("SECRET_KEY", "automatic-publish-test-secret")
+        account_id = seed_brand_and_account["account_id"]
+        job_id = seed_brand_and_account["job_id"]
+        store_credentials(account_id, "oauth_token", {"access_token": "token"})
+        with get_db() as conn:
+            conn.execute(
+                "UPDATE social_accounts SET authorization_status = 'connected' WHERE id = ?",
+                (account_id,),
+            )
+            job = conn.execute("SELECT * FROM publishing_jobs WHERE id = ?", (job_id,)).fetchone()
+
+        async def fake_publish(job):
+            return BaseResult(
+                success=True,
+                platform_post_id="remote-1",
+                platform_url="https://example.test/remote-1",
+            )
+
+        monkeypatch.setattr(publishing_manager, "publish_job", fake_publish)
+        asyncio.run(worker._publish_job(dict(job)))
+
+        with get_db() as conn:
+            updated = conn.execute(
+                "SELECT state, platform_post_id, platform_url FROM publishing_jobs WHERE id = ?",
+                (job_id,),
+            ).fetchone()
+            published = conn.execute(
+                "SELECT platform_post_id, publishing_mode FROM published_posts WHERE job_id = ?",
+                (job_id,),
+            ).fetchone()
+        assert updated["state"] == "published_automatically"
+        assert updated["platform_post_id"] == "remote-1"
+        assert published["publishing_mode"] == "automatic"
+
+
+class TestApprovalFlow:
+    """Test review approval before automatic publishing."""
+
+    def test_approve_job_marks_content_ready(self, client, auth_headers, seed_brand_and_account):
+        job_id = seed_brand_and_account["job_id"]
+        content_id = seed_brand_and_account["content_id"]
+        response = client.post(f"/api/queue/{job_id}/approve", headers=auth_headers)
+        assert response.status_code == 200
+        with get_db() as conn:
+            job = conn.execute("SELECT state FROM publishing_jobs WHERE id = ?", (job_id,)).fetchone()
+            content = conn.execute(
+                "SELECT review_status FROM master_content WHERE id = ?", (content_id,)
+            ).fetchone()
+        assert job["state"] == "ready_to_publish"
+        assert content["review_status"] == "approved"
+
+    def test_pending_review_jobs_are_not_processed(self, client, auth_headers, seed_brand_and_account):
+        job_id = seed_brand_and_account["job_id"]
+        processed = []
+
+        async def fake_publish(job):
+            processed.append(job["id"])
+
+        original = worker._publish_job
+        worker._publish_job = fake_publish
+        try:
+            asyncio.run(worker._process_pending_jobs())
+            assert job_id not in processed
+
+            client.post(f"/api/queue/{job_id}/approve", headers=auth_headers)
+            asyncio.run(worker._process_pending_jobs())
+            assert job_id in processed
+        finally:
+            worker._publish_job = original
+
+
+class TestDashboardAndMediaUI:
+    """Test dashboard content, review filters, and media regeneration."""
+
+    def test_dashboard_shows_recent_content_and_generate(self, client, auth_headers, seed_brand_and_account):
+        response = client.get("/", headers=auth_headers)
+        assert response.status_code == 200
+        assert "Generate Content Now" in response.text
+        assert "Recent Content" in response.text
+        assert "Pending Review" in response.text
+        assert "quick-generate-form" in response.text
+        assert "copyRecent" in response.text
+        assert "Test Headline" in response.text
+
+    def test_queue_review_filter(self, client, auth_headers, seed_brand_and_account):
+        job_id = seed_brand_and_account["job_id"]
+        pending = client.get("/api/queue?review_status=pending", headers=auth_headers)
+        assert pending.status_code == 200
+        assert any(j["id"] == job_id for j in pending.json()["jobs"])
+
+        client.post(f"/api/queue/{job_id}/approve", headers=auth_headers)
+        approved = client.get("/api/queue?review_status=approved", headers=auth_headers)
+        assert approved.status_code == 200
+        assert any(j["id"] == job_id for j in approved.json()["jobs"])
+
+    def test_regenerate_media_updates_job(self, client, auth_headers, seed_brand_and_account):
+        job_id = seed_brand_and_account["job_id"]
+        response = client.post(f"/api/queue/{job_id}/regenerate-media", headers=auth_headers)
+        assert response.status_code == 200, response.text
+        media_path = response.json()["media_path"]
+        assert os.path.exists(media_path)
+        with get_db() as conn:
+            job = conn.execute(
+                "SELECT media_path, media_asset_id FROM publishing_jobs WHERE id = ?",
+                (job_id,),
+            ).fetchone()
+        assert job["media_path"] == media_path
+        assert job["media_asset_id"]
+
+
+
+    def test_edit_job_updates_content_and_media(self, client, auth_headers, seed_brand_and_account):
+        job_id = seed_brand_and_account["job_id"]
+        content_id = seed_brand_and_account["content_id"]
+        response = client.post(
+            f"/api/queue/{job_id}/edit",
+            data={
+                "headline": "Edited headline",
+                "hook": "Edited hook",
+                "body_text": "Edited body text",
+                "caption": "Edited caption",
+                "hashtags": "#edited",
+                "template_id": "checklist",
+                "regenerate_media": "true",
+            },
+            headers=auth_headers,
+        )
+        assert response.status_code == 200, response.text
+        media_path = response.json()["media_path"]
+        assert os.path.exists(media_path)
+        with get_db() as conn:
+            content = conn.execute(
+                "SELECT headline, hook, body_text FROM master_content WHERE id = ?", (content_id,)
+            ).fetchone()
+            job = conn.execute(
+                "SELECT caption, hashtags, media_path FROM publishing_jobs WHERE id = ?", (job_id,)
+            ).fetchone()
+        assert content["headline"] == "Edited headline"
+        assert content["hook"] == "Edited hook"
+        assert content["body_text"] == "Edited body text"
+        assert job["caption"] == "Edited caption"
+        assert job["hashtags"] == "#edited"
+        assert job["media_path"] == media_path
+
+    def test_regenerate_all_media(self, client, auth_headers, seed_brand_and_account):
+        response = client.post("/api/media/regenerate-all", headers=auth_headers)
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert payload["regenerated"] >= 1
+        assert payload["failed"] == []
+
+    def test_accounts_page_shows_platform_options(self, client, auth_headers):
+        response = client.get("/accounts", headers=auth_headers)
+        assert response.status_code == 200
+        assert "Platforms" in response.text
+        assert "Add Facebook account" in response.text
+        assert "platform-picker" in response.text
+
+    def test_queue_page_has_edit_and_regenerate_controls(self, client, auth_headers):
+        response = client.get("/queue", headers=auth_headers)
+        assert response.status_code == 200
+        assert "edit-modal" in response.text
+        assert "Regenerate all media" in response.text
+        assert "saveEdit" in response.text
 
 class TestQueueAPI:
     """Test the queue API with filters."""
-
     def test_queue_list_returns_jobs(self, client, auth_headers, seed_brand_and_account):
         """Queue API should return jobs."""
         response = client.get("/api/queue", headers=auth_headers)
